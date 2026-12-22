@@ -2,7 +2,7 @@ import type { CrawlFailure, CrawlResult } from '@/entities/Discovery';
 import type { ScanSettings } from '@/entities/Scan';
 import { matchesGlob } from 'node:path';
 import { normalizePageUrl } from '@/utils/url';
-import { validateCrawlSettings } from '@/utils/scan';
+import { validateCrawlSettings } from '@/validation/scan';
 
 export class CrawlQueue {
     private urls: string[] = [];

@@ -45,7 +45,7 @@ export const storageProvider: ServiceProvider<StorageDependencies, Requirements>
                 container.make('idStorage'),
                 container.make('filesystem'),
                 container.make('urlIdGenerator'),
-                container.make('config').concurrency,
+                container.make('config'),
             );
         });
     },
