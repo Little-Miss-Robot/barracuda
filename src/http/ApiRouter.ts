@@ -1,6 +1,6 @@
 import { json, Router } from 'express';
-import type { ProjectsController } from '@/controllers/ProjectsController';
-import type { RunsController } from '@/controllers/RunsController';
+import type { ProjectsController } from '@/http/controllers/ProjectsController';
+import type { RunsController } from '@/http/controllers/RunsController';
 import { apiErrorHandler } from '@/http/middleware/apiErrorHandler';
 
 export class ApiRouter {
@@ -15,7 +15,7 @@ export class ApiRouter {
         this.router.use((_request, response) => {
             response.status(404).json({ error: 'That resource could not be found.' });
         });
-        
+
         this.router.use(apiErrorHandler);
     }
 }

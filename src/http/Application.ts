@@ -1,6 +1,6 @@
 import path from 'node:path';
 import express, { type Express } from 'express';
-import type { ScreenshotsController } from '@/controllers/ScreenshotsController';
+import type { ScreenshotsController } from '@/http/controllers/ScreenshotsController';
 import type { ApiRouter } from '@/http/ApiRouter';
 import { appErrorHandler } from '@/http/middleware/appErrorHandler';
 

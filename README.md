@@ -88,7 +88,7 @@ The app is TypeScript, executed directly with `tsx`. There is no compile step.
 | `dev.js` | Local API and UI launcher |
 | `src/server.ts` | HTTP server entry |
 | `src/http/` | Application, API router, middleware and request validation |
-| `src/controllers/` | Resource routers, HTTP inputs and responses |
+| `src/http/controllers/` | Resource routers, HTTP inputs and responses |
 | `src/services/` | Project, run and screenshot operations independent of Express |
 | `ui/` | React frontend |
 | `src/container.ts` | Dependency injection |
