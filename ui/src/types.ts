@@ -2,7 +2,7 @@ export type { Run } from '@/entities/Run';
 export type { Project } from '@/entities/Project';
 export type { ListedRun } from '@/entities/ListedRun';
 
-export type RunStatus = 'queued' | 'running' | 'complete' | 'failed';
+export type { RunStatus } from '@/entities/RunStatus';
 
 export type Capture = {
     url: string;

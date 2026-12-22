@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { access, appendFile, mkdir, readFile, readdir, rename, rm, unlink, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import type { Filesystem } from '@littlemissrobot/highfive';
@@ -24,7 +25,7 @@ export class LocalFilesystem implements Filesystem, ListingFilesystem {
     public async write(path: string, contents: Uint8Array): Promise<void> {
         const target = `${this.root}/${path}`;
         await mkdir(dirname(target), { recursive: true });
-        const temporary = `${target}.${process.pid}.tmp`;
+        const temporary = `${target}.${randomUUID()}.tmp`;
         await writeFile(temporary, contents);
         await rename(temporary, target);
     }

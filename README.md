@@ -50,7 +50,7 @@ it scrolls to trigger lazy loading and waits for images to decode. The screensho
 the optional `delayMs` (0–60,000). CSS animations are disabled during capture. Navigation uses
 `timeoutMs` (default 30,000, range 1–300,000).
 
-The first completed run becomes the baseline. Approve a later run to replace it.
+The first completed run without comparison errors becomes the baseline. Approve a later run to replace it.
 A run with no matching pages or no successful screenshots fails. Missing screenshots are reported as errors.
 Identical PNGs bypass pixel comparison. Only changed pages get diff files.
 
@@ -79,6 +79,17 @@ The site id and page id are slugs derived from the URL hostname, port, path, and
 
 Runs saved before comparison scores were stored get those scores the first time you open them. That pass can take several seconds.
 
+## Programmatic runs
+
+Resolve `container.make('tester')` to access the complete workflow through `VisRegTester`.
+The infrastructure, storage and core providers work without the HTTP application. Calling `execute`
+twice for an active run returns the same promise. Start a new run to repeat a finished scan.
+Cancel queued or running scans before deleting their project.
+
+Run updates are serialized per run ID. Approval, deletion and completion are coordinated per project
+within one container. These protections do not extend to other processes writing to the same storage.
+Reading a legacy run can still repair and persist missing or incompatible comparisons.
+
 ## Project layout
 
 The app is TypeScript, executed directly with `tsx`. There is no compile step.
@@ -92,7 +103,11 @@ The app is TypeScript, executed directly with `tsx`. There is no compile step.
 | `src/services/` | Project, run and screenshot operations independent of Express |
 | `ui/` | React frontend |
 | `src/container.ts` | Dependency injection |
-| `src/core/VisRegTester.ts` | Creates a run, crawls, screenshots, compares, and approves baselines |
+| `src/core/VisRegTester.ts` | Public entry point for running and reviewing scans |
+| `src/core/RunExecutor.ts` | Discovery, capture, comparison and retry workflow |
+| `src/core/RunRepository.ts` | Run records, legacy data, approved baselines and latest runs |
+| `src/core/RunEvents.ts` | Run and screenshot notifications |
+| `src/jobs/RunJobManager.ts` | Active runs, runtime progress and cancellation |
 | `src/services/UrlDiscoveryService.ts` | Select the discovery mode and merge extra URLs |
 | `src/config/Config.ts` | Application configuration, scan defaults and concurrency limits |
 | `src/validation/scan.ts` | Scan schemas and validation of merged settings |

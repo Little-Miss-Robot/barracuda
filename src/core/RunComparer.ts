@@ -1,5 +1,5 @@
 import { Filesystem, Logger } from '@littlemissrobot/highfive';
-import { KeyValueStore } from '@/contracts/KeyValueStore';
+import type { RunRepository } from '@/core/RunRepository';
 import { PixelImageComparator } from '@/core/PixelImageComparator';
 import { resolutionsOf } from '@/utils/projects';
 import { diffPath, screenshotCandidates } from '@/utils/screenshots';
@@ -10,28 +10,46 @@ import { PageComparison } from '@/entities/PageComparison';
 export class RunComparer {
 
     private readonly filesystem: Filesystem;
-    private readonly runStorage: KeyValueStore<Run>;
+    private readonly runs: RunRepository;
     private readonly imageComparer: PixelImageComparator;
     private readonly logger: Logger;
 
     constructor(
         filesystem: Filesystem,
-        runStorage: KeyValueStore<Run>,
+        runs: RunRepository,
         imageComparer: PixelImageComparator,
         logger: Logger,
     ) {
         this.filesystem = filesystem;
-        this.runStorage = runStorage;
+        this.runs = runs;
         this.imageComparer = imageComparer;
         this.logger = logger;
     }
 
-    public async compare(runAId: string, runBId: string): Promise<PageComparison[]> {
+    public async repairComparisons(run: Run): Promise<Run | undefined> {
+        const missing = !run.comparisons.length && run.baselineRunId !== undefined;
+        const incompatible = run.comparisons.some(item => item.message?.includes('dimensions must match'));
+        if (run.status !== 'complete' || !run.urlIds.length || (!missing && !incompatible)) return undefined;
+
+        return this.runs.withProject(run.urlId, async () => {
+            const baselineRunId = run.baselineRunId ?? await this.runs.getApproved(run.urlId);
+            if (!baselineRunId || !await this.runs.exists(baselineRunId)) return undefined;
+
+            const comparisons = await this.compare(baselineRunId, run.id);
+            return this.runs.update(run.id, { comparisons, baselineRunId });
+        });
+    }
+
+    public async compare(
+        runAId: string,
+        runBId: string,
+        progress?: (done: number, total: number) => void,
+    ): Promise<PageComparison[]> {
 
         this.logger.info(`Start comparing runs ${runAId} vs ${runBId}`);
 
-        const runA = await this.runStorage.get(runAId);
-        const runB = await this.runStorage.get(runBId);
+        const runA = await this.runs.find(runAId);
+        const runB = await this.runs.find(runBId);
 
         if (! runA || ! runB) {
             throw new Error('One of the runs could not be found');
@@ -41,7 +59,11 @@ export class RunComparer {
         const shotsB = shotsFor(runB);
         const results: PageComparison[] = [];
 
+        const total = new Set([...shotsA.keys(), ...shotsB.keys()]).size;
+        const report = () => progress?.(results.length, total);
+
         for (const [key, shot] of shotsB) {
+            report();
             if (!shotsA.has(key) && !await this.findScreenshot(runBId, shot)) {
                 results.push({ ...shot, status: 'error', message: 'The new screenshot is missing.' });
                 continue;
@@ -62,6 +84,7 @@ export class RunComparer {
 
         for (const [key, shot] of shotsA) {
             if (!shotsB.has(key)) {
+                report();
                 results.push({
                     urlId: shot.urlId,
                     url: shot.url,
@@ -71,6 +94,7 @@ export class RunComparer {
             }
         }
 
+        report();
         return results;
     }
 

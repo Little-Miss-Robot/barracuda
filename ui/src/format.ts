@@ -5,6 +5,7 @@ const statusLabel: Record<RunStatus | ComparisonStatus | 'approved', string> = {
     running: 'Running',
     complete: 'Complete',
     failed: 'Failed',
+    cancelled: 'Cancelled',
     unchanged: 'Unchanged',
     changed: 'Changed',
     added: 'New page',

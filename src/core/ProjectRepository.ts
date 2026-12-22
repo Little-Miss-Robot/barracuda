@@ -1,6 +1,4 @@
 import type { KeyValueStore } from '@/contracts/KeyValueStore';
-import type { Filesystem } from '@littlemissrobot/highfive';
-import type { ListingFilesystem } from '@/contracts/ListingFilesystem';
 import UrlIdGenerator from '@/core/UrlIdGenerator';
 import {
     defaultResolutions,
@@ -11,36 +9,29 @@ import {
     readName,
     readResolutions,
     readScreenshotScript,
-    runIdPattern,
 } from '@/utils/projects';
 import { Project } from '@/entities/Project';
 import { ProjectError } from '@/errors/ProjectError';
-import { Run } from '@/entities/Run';
-
+import type { RunRepository } from '@/core/RunRepository';
+import type { Run } from '@/entities/Run';
 import type { Config } from '@/config/Config';
 import { resolveScanSettings } from '@/validation/scan';
 
 export class ProjectRepository {
 
     private readonly storage: KeyValueStore<Project>;
-    private readonly runStorage: KeyValueStore<Run>;
-    private readonly idStorage: KeyValueStore<string>;
-    private readonly filesystem: Filesystem & ListingFilesystem;
+    private readonly runs: RunRepository;
     private readonly urlIdGenerator: UrlIdGenerator;
     private readonly config: Config;
 
     constructor(
         storage: KeyValueStore<Project>,
-        runStorage: KeyValueStore<Run>,
-        idStorage: KeyValueStore<string>,
-        filesystem: Filesystem & ListingFilesystem,
+        runs: RunRepository,
         urlIdGenerator: UrlIdGenerator,
         config: Config,
     ) {
         this.storage = storage;
-        this.runStorage = runStorage;
-        this.idStorage = idStorage;
-        this.filesystem = filesystem;
+        this.runs = runs;
         this.urlIdGenerator = urlIdGenerator;
         this.config = config;
     }
@@ -95,6 +86,13 @@ export class ProjectRepository {
         await this.storage.set(urlId, project);
 
         return project;
+    }
+
+    public addRun(run: Run): Promise<Run> {
+        return this.runs.withProject(run.urlId, async () => {
+            await this.ensure(run.url);
+            return this.runs.save(run);
+        });
     }
 
     public async create(input: ProjectWrite): Promise<Project> {
@@ -162,22 +160,9 @@ export class ProjectRepository {
             throw ProjectError.notFound();
         }
 
-        const keys = await this.runStorage.keys();
-
-        for (const key of keys) {
-            const run = await this.runStorage.get(key);
-
-            if (run?.urlId !== urlId || !runIdPattern.test(key)) {
-                continue;
-            }
-
-            await this.runStorage.delete(key);
-            await this.filesystem.remove(`runs/run-${key}`);
-            await this.filesystem.remove(`diffs/${key}`);
-        }
-
-        await this.idStorage.delete(`${urlId}_current`);
-        await this.idStorage.delete(`${urlId}_last`);
-        await this.storage.delete(urlId);
+        await this.runs.withProject(urlId, async () => {
+            await this.runs.deleteProjectRuns(urlId);
+            await this.storage.delete(urlId);
+        });
     }
 }
