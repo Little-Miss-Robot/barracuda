@@ -1,3 +1,4 @@
+import { ComparisonPage } from '@/ui/pages/ComparisonPage';
 import { Route, Routes } from 'react-router-dom';
 import { AppShell } from '@mantine/core';
 import { AppNavbar } from '@/ui/components/shell/AppNavbar';
@@ -33,6 +34,7 @@ export function App() {
                     <Route path="/runs" element={<RunOverviewPage />} />
                     <Route path="/logs" element={<LogsPage />} />
                     <Route path="/runs/:runId" element={<RunPage />} />
+                    <Route path="/runs/:runId/comparisons/:urlId/:size" element={<ComparisonPage />} />
                     <Route path="*" element={<NotFoundPage />} />
                 </Routes>
             </AppShell.Main>

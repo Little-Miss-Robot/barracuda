@@ -115,18 +115,6 @@ export function sortComparisons(comparisons: PageComparison[]): PageComparison[]
     });
 }
 
-export function comparisonSummary(comparisons: PageComparison[]): string {
-    const counts = new Map<string, number>();
-
-    for (const comparison of comparisons) {
-        counts.set(comparison.status, (counts.get(comparison.status) ?? 0) + 1);
-    }
-
-    return [...counts.entries()]
-        .map(([status, count]) => `${count} ${label(status as ComparisonStatus).toLowerCase()}`)
-        .join(', ') + '.';
-}
-
 export function progressOf(run: Run) {
     const { step, done = 0, total = 0 } = run.activity ?? {};
     const fraction = total ? done / total : 0;

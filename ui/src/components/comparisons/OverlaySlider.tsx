@@ -1,42 +1,20 @@
-import { Box, Group, Image, Slider, Stack, Text } from '@mantine/core';
 import { useState } from 'react';
+import { Group, Slider, Text } from '@mantine/core';
 
-type Props = {
-    baseline: string;
-    current: string;
-};
-
-export function OverlaySlider({ baseline, current }: Props) {
-    const [opacity, setOpacity] = useState(50);
-
+export function OverlaySlider({ split, value, onChange }: { split: boolean; value: number; onChange: (value: number) => void }) {
+    const [drag, setDrag] = useState(false);
     return (
-        <Stack gap="sm">
-            <Box pos="relative">
-                <Image src={baseline} alt="Baseline screenshot" w="100%" />
-                <Image
-                    src={current}
-                    alt="This run, layered on the baseline"
-                    pos="absolute"
-                    top={0}
-                    left={0}
-                    w="100%"
-                    style={{ opacity: opacity / 100 }}
-                />
-            </Box>
-            <Stack gap={4}>
-                <Slider
-                    min={0}
-                    max={100}
-                    value={opacity}
-                    onChange={setOpacity}
-                    aria-label="Fade this run over the baseline"
-                    label={(value) => `${value}%`}
-                />
-                <Group justify="space-between">
-                    <Text size="xs" c="dimmed">Baseline</Text>
-                    <Text size="xs" c="dimmed">This run</Text>
-                </Group>
-            </Stack>
-        </Stack>
+        <Group wrap="nowrap" gap="xs" flex={1} miw={200} maw={360}>
+            <Text size="xs">{split ? 'Split' : 'Opacity'}</Text>
+            <Slider
+                flex={1}
+                thumbLabel={split ? 'Split position' : 'Current image opacity'}
+                value={value}
+                onChange={next => { setDrag(true); onChange(next); }}
+                onChangeEnd={() => setDrag(false)}
+                labelAlwaysOn={drag}
+            />
+            <Text size="xs" w={36} ta="right">{value + '%'}</Text>
+        </Group>
     );
 }

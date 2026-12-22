@@ -66,6 +66,11 @@ browser notifications when the tab is in the background. Keep the tab open. Prog
 - **Retry failed pages** creates a new run using the original URLs and resolutions. Successful images are copied.
   Failed captures and URLs with discovery errors are revisited using the current project settings.
   HTTP error responses count as failed captures.
+- **Minimum change** filters scored screenshots only. New, removed and failed comparisons stay visible.
+  Search, status, resolution, sort order and threshold are stored in the URL.
+- Open a row or use its new-tab button. The viewer supports synchronized scrolling, dragging, zoom,
+  opacity, split, downloads and jumping between groups of red diff pixels.
+  Use the arrow keys to navigate, Space to toggle images, D for diff, F for fullscreen and Esc to exit.
 
 ## How differences are measured
 
