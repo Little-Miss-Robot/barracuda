@@ -1,7 +1,7 @@
-import {useWindowTitle} from "../hooks/useWindowTitle";
-import Module from "../components/Module";
-import { Grid } from "@mantine/core";
-import RecentRunWidget from "../components/entities/RecentRunWidget";
+import { useWindowTitle } from '@/ui/hooks/useWindowTitle';
+import Module from '@/ui/components/Module';
+import { Grid } from '@mantine/core';
+import RecentRunWidget from '@/ui/components/entities/RecentRunWidget';
 
 export function DashboardPage() {
 
@@ -12,8 +12,8 @@ export function DashboardPage() {
             title="Dashboard"
             crumbs={[
                 {
-                    label: "Dashboard",
-                }
+                    label: 'Dashboard',
+                },
             ]}
         >
             <Grid>

@@ -1,8 +1,9 @@
 export class RunError extends Error {
-    readonly status: number;
-
-    constructor(message: string, status: number) {
+    constructor(message: string, public readonly status: number) {
         super(message);
-        this.status = status;
+    }
+
+    public static notFound(): RunError {
+        return new RunError('That run could not be found.', 404);
     }
 }

@@ -1,8 +1,8 @@
 import { Alert, Anchor, Group, Paper, Stack, Text } from '@mantine/core';
-import { formatResolution } from '../../format';
-import type { PageComparison, Run } from '../../types';
-import { ComparisonStatusBadge } from '../entities/ComparisonStatusBadge';
-import { ScreenshotFrames } from './ScreenshotFrames';
+import { formatResolution } from '@/ui/format';
+import type { PageComparison, Run } from '@/ui/types';
+import { ComparisonStatusBadge } from '@/ui/components/entities/ComparisonStatusBadge';
+import { ScreenshotFrames } from '@/ui/components/comparisons/ScreenshotFrames';
 
 type Mode = 'side' | 'overlay';
 

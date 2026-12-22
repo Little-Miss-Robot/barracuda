@@ -1,16 +1,11 @@
-import container from './container';
-import { createApp } from './http/app';
+import container from '@/container';
 
-const port = Number(process.env.PORT ?? 3000);
+const { apiPort } = container.make('config');
+const { app } = container.make('application');
 
-const app = createApp({
-    tester: container.make('tester'),
-    projects: container.make('projects'),
-    filesystem: container.make('filesystem'),
-});
-
-const server = app.listen(port, () => {
-    console.log(`Visual regression UI at http://localhost:${port}`);
+const server = app.listen(apiPort, () => {
+    process.send?.('ready');
+    process.stdout.write(`Barracuda API at http://localhost:${apiPort}\n`);
 });
 
 server.requestTimeout = 0;

@@ -1,9 +1,9 @@
 import { Anchor, Group, Stack, Text } from '@mantine/core';
 import { Link } from 'react-router-dom';
-import { changeCount, formatChangeCount, formatResolution, formatTime } from '../../format';
-import type { ListedRun, Project } from '../../types';
-import { BaselineBadge } from '../entities/BaselineBadge';
-import { RunStatusBadge } from '../entities/RunStatusBadge';
+import { changeCount, formatChangeCount, formatResolution, formatTime } from '@/ui/format';
+import type { ListedRun, Project } from '@/ui/types';
+import { BaselineBadge } from '@/ui/components/entities/BaselineBadge';
+import { RunStatusBadge } from '@/ui/components/entities/RunStatusBadge';
 
 type Props = {
     project: Project;
@@ -25,13 +25,16 @@ export function ProjectHeader({ project, latest }: Props) {
                 {project.url}
             </Anchor>
             <Text size="sm" c="dimmed">
-                Resolutions: {project.resolutions.map(formatResolution).join(', ')}
+                Resolutions:
+                {' '}
+                {project.resolutions.map(formatResolution).join(', ')}
             </Text>
             <Text size="sm" c="dimmed" component="div">
                 {latest ? (
                     <Group gap="xs">
                         <Text span size="sm" c="dimmed">
-                            Latest run{' '}
+                            Latest run
+                            {' '}
                             <Anchor component={Link} to={`/runs/${latest.run.id}`}>
                                 {formatTime(latest.run.createdAt)}
                             </Anchor>

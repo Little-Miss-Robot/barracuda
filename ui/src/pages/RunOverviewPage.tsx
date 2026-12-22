@@ -1,8 +1,8 @@
-import { RunsTable } from '../components/entities/RunsTable';
-import {LoadingState} from '../components/Status';
-import {useWindowTitle} from "../hooks/useWindowTitle";
-import {useListedRuns} from "../hooks/queries/useListedRuns";
-import Module from "../components/Module";
+import { RunsTable } from '@/ui/components/entities/RunsTable';
+import { LoadingState } from '@/ui/components/Status';
+import { useWindowTitle } from '@/ui/hooks/useWindowTitle';
+import { useListedRuns } from '@/ui/hooks/queries/useListedRuns';
+import Module from '@/ui/components/Module';
 
 export function RunOverviewPage() {
     const { runs, isLoading } = useListedRuns();
@@ -13,8 +13,8 @@ export function RunOverviewPage() {
         <Module
             title="Runs"
             crumbs={[
-                { label: "Dashboard", to: "/" },
-                { label: "Runs" }
+                { label: 'Dashboard', to: '/' },
+                { label: 'Runs' },
             ]}
         >
             {isLoading ? (

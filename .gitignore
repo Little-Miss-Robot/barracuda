@@ -3,3 +3,4 @@ ui/dist
 .idea
 .DS_Store
 storage/
+.env

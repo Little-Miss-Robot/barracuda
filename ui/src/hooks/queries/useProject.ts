@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
-import {Project} from "../../../../src/entities/Project";
-import {getProject} from "../../api";
+import { Project } from '@/entities/Project';
+import { getProject } from '@/ui/api';
 
 export const useProject = (urlId: string) => {
     const query = useQuery<Project>({

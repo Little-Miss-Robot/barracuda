@@ -1,4 +1,4 @@
-import type { ComparisonStatus, PageComparison, Resolution, Run, RunStatus } from './types';
+import type { ComparisonStatus, PageComparison, Resolution, Run, RunStatus } from '@/ui/types';
 
 const statusLabel: Record<RunStatus | ComparisonStatus | 'approved', string> = {
     queued: 'Queued',

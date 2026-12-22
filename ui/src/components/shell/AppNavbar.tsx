@@ -1,11 +1,13 @@
-import {ActionIcon, Divider, Stack} from '@mantine/core';
+import { ActionIcon, Divider, Stack } from '@mantine/core';
 import {
-    FishSimpleIcon, GaugeIcon,
-    GridFourIcon, NotepadIcon,
-    TerminalWindowIcon
+    FishSimpleIcon,
+    GaugeIcon,
+    GridFourIcon,
+    NotepadIcon,
+    TerminalWindowIcon,
 } from '@phosphor-icons/react';
 import { Link } from 'react-router-dom';
-import ModuleNavIcon from "./ModuleNavIcon";
+import ModuleNavIcon from '@/ui/components/shell/ModuleNavIcon';
 
 export function AppNavbar() {
     return (

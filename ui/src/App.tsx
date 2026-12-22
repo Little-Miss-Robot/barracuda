@@ -1,15 +1,15 @@
-import {Route, Routes} from 'react-router-dom';
-import {AppShell} from '@mantine/core';
-import { AppNavbar } from './components/shell/AppNavbar';
-import { ProjectOverviewPage } from './pages/ProjectOverviewPage';
-import { NotFoundPage } from './pages/NotFoundPage';
-import { ProjectPage } from './pages/ProjectPage';
-import { ProjectSettingsPage } from './pages/ProjectSettingsPage';
-import { RunPage } from './pages/RunPage';
-import { RunOverviewPage } from './pages/RunOverviewPage';
-import classes from './App.module.css';
-import {DashboardPage} from "./pages/DashboardPage";
-import {LogsPage} from "./pages/LogsPage";
+import { Route, Routes } from 'react-router-dom';
+import { AppShell } from '@mantine/core';
+import { AppNavbar } from '@/ui/components/shell/AppNavbar';
+import { ProjectOverviewPage } from '@/ui/pages/ProjectOverviewPage';
+import { NotFoundPage } from '@/ui/pages/NotFoundPage';
+import { ProjectPage } from '@/ui/pages/ProjectPage';
+import { ProjectSettingsPage } from '@/ui/pages/ProjectSettingsPage';
+import { RunPage } from '@/ui/pages/RunPage';
+import { RunOverviewPage } from '@/ui/pages/RunOverviewPage';
+import classes from '@/ui/App.module.css';
+import { DashboardPage } from '@/ui/pages/DashboardPage';
+import { LogsPage } from '@/ui/pages/LogsPage';
 
 export function App() {
     return (

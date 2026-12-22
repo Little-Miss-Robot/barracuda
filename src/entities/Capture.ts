@@ -1,4 +1,4 @@
-import type {Resolution} from "./Resolution";
+import type { Resolution } from '@/entities/Resolution';
 
 export type CaptureStatus = 'captured' | 'failed';
 

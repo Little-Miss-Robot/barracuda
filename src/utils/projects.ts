@@ -1,5 +1,5 @@
-import {ProjectError} from "../errors/ProjectError";
-import {Resolution} from "../entities/Resolution";
+import { ProjectError } from '@/errors/ProjectError';
+import { Resolution } from '@/entities/Resolution';
 
 export const DEFAULT_RESOLUTIONS: Resolution[] = [
     { width: 1440, height: 900 },
@@ -7,6 +7,7 @@ export const DEFAULT_RESOLUTIONS: Resolution[] = [
 
 export type ProjectWrite = {
     url: unknown;
+    scan?: unknown;
     name?: unknown;
     resolutions?: unknown;
     extraUrls?: unknown;
@@ -14,12 +15,14 @@ export type ProjectWrite = {
 };
 
 export type ProjectPatch = {
+    scan?: unknown;
     name?: unknown;
     resolutions?: unknown;
     extraUrls?: unknown;
     screenshotScript?: unknown;
 };
 
+export const urlIdPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 export const runIdPattern = /^[a-zA-Z0-9_-]{1,80}$/;
 
 export function resolutionsOf(resolutions: Resolution[] | undefined): Resolution[] {

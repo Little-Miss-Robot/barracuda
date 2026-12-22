@@ -1,6 +1,6 @@
-import {ActionIcon, Tooltip} from "@mantine/core";
-import {Link, useLocation} from "react-router-dom";
-import {ReactNode} from "react";
+import { ActionIcon, Tooltip } from '@mantine/core';
+import { Link, useLocation } from 'react-router-dom';
+import { ReactNode } from 'react';
 
 type Props = {
     path: string,

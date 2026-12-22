@@ -5,11 +5,11 @@ import { TrashIcon } from '@phosphor-icons/react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { deleteRun, messageFrom } from '../../api';
-import { activityLabel, changeCount, formatTime, isActive } from '../../format';
-import type { ListedRun } from '../../types';
-import { BaselineBadge } from './BaselineBadge';
-import { RunStatusBadge } from './RunStatusBadge';
+import { deleteRun, messageFrom } from '@/ui/api';
+import { activityLabel, changeCount, formatTime, isActive } from '@/ui/format';
+import type { ListedRun } from '@/ui/types';
+import { BaselineBadge } from '@/ui/components/entities/BaselineBadge';
+import { RunStatusBadge } from '@/ui/components/entities/RunStatusBadge';
 
 type Props = {
     runs: ListedRun[];
@@ -32,7 +32,10 @@ export function RunsTable({ runs, empty, showUrl = false, showDate = true, showI
             title: 'Delete run',
             children: (
                 <Text size="sm">
-                    Delete run {runId}? Its screenshots and comparison images will be removed. Other runs that used it as a baseline will lose their comparison results.
+                    Delete run
+                    {' '}
+                    {runId}
+                    ? Its screenshots and comparison images will be removed. Other runs that used it as a baseline will lose their comparison results.
                 </Text>
             ),
             labels: { confirm: 'Delete run', cancel: 'Cancel' },

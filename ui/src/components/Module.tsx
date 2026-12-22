@@ -1,6 +1,6 @@
-import {Divider, Group, Stack, Title} from "@mantine/core";
-import {ReactNode} from "react";
-import {Crumbs} from "./Crumbs";
+import { Divider, Group, Stack, Title } from '@mantine/core';
+import { ReactNode } from 'react';
+import { Crumbs } from '@/ui/components/Crumbs';
 
 type Crumb = {
     label: string;

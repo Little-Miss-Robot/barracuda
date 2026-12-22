@@ -1,33 +1,16 @@
-import {Filesystem, Logger, LogLevel} from "@littlemissrobot/highfive";
+import { Logger, LogLevel } from '@littlemissrobot/highfive';
+
+import type { LocalFilesystem } from '@/core/LocalFilesystem';
 
 export default class FileLogger implements Logger {
 
-    private filesystem: Filesystem;
-
     private writeQueue: Promise<void> = Promise.resolve();
 
-    constructor(filesystem: Filesystem) {
-        this.filesystem = filesystem;
-    }
+    constructor(private readonly filesystem: Pick<LocalFilesystem, 'append'>) {}
 
     private appendLine(message: string): void {
         this.writeQueue = this.writeQueue
-            .then(async () => {
-                const path = 'log.txt';
-                let content = '';
-
-                if (await this.filesystem.exists(path)) {
-                    const contents = await this.filesystem.read(path);
-                    content = new TextDecoder().decode(contents);
-                }
-
-                await this.filesystem.write(
-                    path,
-                    new TextEncoder().encode(
-                        content ? `${content}\n${message}` : message,
-                    ),
-                );
-            })
+            .then(() => this.filesystem.append('log.txt', `\n${message}`))
             .catch((error) => {
                 console.error('Failed to write log:', error);
             });

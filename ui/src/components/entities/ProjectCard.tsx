@@ -1,11 +1,11 @@
-import {Card, Group, Stack, Text} from '@mantine/core';
+import { Card, Group, Stack, Text } from '@mantine/core';
 import { Link } from 'react-router-dom';
-import {activityLabel, changeCount, formatChangeCount, formatTime} from '../../format';
-import type { ListedRun, Project } from '../../types';
-import { BaselineBadge } from './BaselineBadge';
-import { RunStatusBadge } from './RunStatusBadge';
-import RunChart from "./RunChart";
-import RunThumbnail from "./RunThumbnail";
+import { activityLabel, changeCount, formatChangeCount, formatTime } from '@/ui/format';
+import type { ListedRun, Project } from '@/ui/types';
+import { BaselineBadge } from '@/ui/components/entities/BaselineBadge';
+import { RunStatusBadge } from '@/ui/components/entities/RunStatusBadge';
+import RunChart from '@/ui/components/entities/RunChart';
+import RunThumbnail from '@/ui/components/entities/RunThumbnail';
 
 type Props = {
     project: Project;

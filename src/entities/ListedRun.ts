@@ -1,4 +1,4 @@
-import {Run} from "./Run";
+import { Run } from '@/entities/Run';
 
 export type ListedRun = {
     run: Run

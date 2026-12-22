@@ -1,8 +1,9 @@
 import { ActionIcon, Button, Fieldset, Group, NumberInput, Stack, Text, Textarea, TextInput } from '@mantine/core';
 import { PlusIcon, TrashIcon } from '@phosphor-icons/react';
 import { useEffect, useState, type FormEvent } from 'react';
-import type { Project, Resolution } from '../types';
-import { ErrorAlert } from './Status';
+import type { Project, Resolution } from '@/ui/types';
+import { ScanSettingsFields } from '@/ui/components/ScanSettingsFields';
+import { ErrorAlert } from '@/ui/components/Status';
 
 type ResolutionDraft = {
     width: string;
@@ -10,6 +11,7 @@ type ResolutionDraft = {
 };
 
 export type ProjectSettingsInput = {
+    scan: Project['scan'];
     name: string;
     resolutions: Resolution[];
     extraUrls: string[];
@@ -26,6 +28,7 @@ type Props = {
 };
 
 export function ProjectSettingsForm({ project, saving, removing, error, onSave, onRemove }: Props) {
+    const [scan, setScan] = useState(project.scan);
     const [name, setName] = useState(project.name);
     const [resolutions, setResolutions] = useState<ResolutionDraft[]>(draftResolutions(project));
     const [extraUrls, setExtraUrls] = useState<string[]>(project.extraUrls);
@@ -34,6 +37,7 @@ export function ProjectSettingsForm({ project, saving, removing, error, onSave, 
     const [confirmingRemove, setConfirmingRemove] = useState(false);
 
     useEffect(() => {
+        setScan(project.scan);
         setName(project.name);
         setResolutions(draftResolutions(project));
         setExtraUrls(project.extraUrls);
@@ -42,7 +46,7 @@ export function ProjectSettingsForm({ project, saving, removing, error, onSave, 
         setConfirmingRemove(false);
     }, [project]);
 
-    const parsed = readSettings(name, resolutions, extraUrls, screenshotScript);
+    const parsed = readSettings(scan, name, resolutions, extraUrls, screenshotScript);
     const dirty = typeof parsed === 'string' || settingsDiffer(project, parsed);
 
     function updateResolution(index: number, patch: Partial<ResolutionDraft>) {
@@ -73,6 +77,7 @@ export function ProjectSettingsForm({ project, saving, removing, error, onSave, 
                     value={name}
                     onChange={(event) => setName(event.currentTarget.value)}
                 />
+                <ScanSettingsFields settings={scan} onChange={setScan} />
                 <Fieldset legend="Resolutions">
                     <Stack gap="sm">
                         {resolutions.map((resolution, index) => (
@@ -120,46 +125,48 @@ export function ProjectSettingsForm({ project, saving, removing, error, onSave, 
                         </Button>
                     </Stack>
                 </Fieldset>
-                <Fieldset legend="Extra URLs">
-                    <Stack gap="sm">
-                        <Text size="sm" c="dimmed">
-                            These pages are screenshotted in addition to the crawled site.
-                        </Text>
-                        {extraUrls.map((value, index) => (
-                            <Group key={index} align="flex-end" wrap="nowrap">
-                                <TextInput
-                                    aria-label={`Extra URL ${index + 1}`}
-                                    type="url"
-                                    placeholder="https://example.com/page"
-                                    value={value}
-                                    onChange={(event) => setExtraUrls((current) => current.map((item, itemIndex) => (
-                                        itemIndex === index ? event.currentTarget.value : item
-                                    )))}
-                                    flex={1}
-                                />
-                                <ActionIcon
-                                    variant="subtle"
-                                    color="red"
-                                    size="lg"
-                                    aria-label={`Remove extra URL ${index + 1}`}
-                                    onClick={() => setExtraUrls((current) => current.filter((_, itemIndex) => itemIndex !== index))}
-                                >
-                                    <TrashIcon size={16} />
-                                </ActionIcon>
-                            </Group>
-                        ))}
-                        <Button
-                            type="button"
-                            variant="default"
-                            leftSection={<PlusIcon size={16} />}
-                            disabled={extraUrls.length >= 100}
-                            onClick={() => setExtraUrls((current) => [...current, ''])}
-                            w="fit-content"
-                        >
-                            Add URL
-                        </Button>
-                    </Stack>
-                </Fieldset>
+                {(scan.mode === 'crawl' || scan.mode === 'sitemap') && (
+                    <Fieldset legend="Extra URLs">
+                        <Stack gap="sm">
+                            <Text size="sm" c="dimmed">
+                                These URLs are always added after discovery, outside the page limit and path filters.
+                            </Text>
+                            {extraUrls.map((value, index) => (
+                                <Group key={index} align="flex-end" wrap="nowrap">
+                                    <TextInput
+                                        aria-label={`Extra URL ${index + 1}`}
+                                        type="url"
+                                        placeholder="https://example.com/page"
+                                        value={value}
+                                        onChange={(event) => setExtraUrls((current) => current.map((item, itemIndex) => (
+                                            itemIndex === index ? event.currentTarget.value : item
+                                        )))}
+                                        flex={1}
+                                    />
+                                    <ActionIcon
+                                        variant="subtle"
+                                        color="red"
+                                        size="lg"
+                                        aria-label={`Remove extra URL ${index + 1}`}
+                                        onClick={() => setExtraUrls((current) => current.filter((_, itemIndex) => itemIndex !== index))}
+                                    >
+                                        <TrashIcon size={16} />
+                                    </ActionIcon>
+                                </Group>
+                            ))}
+                            <Button
+                                type="button"
+                                variant="default"
+                                leftSection={<PlusIcon size={16} />}
+                                disabled={extraUrls.length >= 100}
+                                onClick={() => setExtraUrls((current) => [...current, ''])}
+                                w="fit-content"
+                            >
+                                Add URL
+                            </Button>
+                        </Stack>
+                    </Fieldset>
+                )}
                 <Textarea
                     label="Screenshot script"
                     description="JavaScript that runs in each page after it loads and before the screenshot. Use it to remove a cookie notice or hide elements that should not appear in the capture."
@@ -203,6 +210,7 @@ function draftResolutions(project: Project): ResolutionDraft[] {
 }
 
 function readSettings(
+    scan: Project['scan'],
     name: string,
     resolutions: ResolutionDraft[],
     extraUrls: string[],
@@ -278,6 +286,7 @@ function readSettings(
     }
 
     return {
+        scan,
         name: trimmedName,
         resolutions: parsedResolutions,
         extraUrls: parsedUrls,
@@ -287,6 +296,7 @@ function readSettings(
 
 function settingsDiffer(project: Project, parsed: ProjectSettingsInput): boolean {
     return parsed.name !== project.name
+        || JSON.stringify(parsed.scan) !== JSON.stringify(project.scan)
         || parsed.screenshotScript !== (project.screenshotScript ?? '')
         || parsed.extraUrls.join('\n') !== project.extraUrls.join('\n')
         || parsed.resolutions.length !== project.resolutions.length

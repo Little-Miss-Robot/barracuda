@@ -1,7 +1,7 @@
 import { Image, SimpleGrid, Stack, Text } from '@mantine/core';
-import { imagePath } from '../../format';
-import type { PageComparison, Run } from '../../types';
-import { OverlaySlider } from './OverlaySlider';
+import { imagePath } from '@/ui/format';
+import type { PageComparison, Run } from '@/ui/types';
+import { OverlaySlider } from '@/ui/components/comparisons/OverlaySlider';
 
 type Mode = 'side' | 'overlay';
 
@@ -16,7 +16,7 @@ export function ScreenshotFrames({ run, comparison, mode }: Props) {
     const baseline = run.baselineRunId ? imagePath(run.baselineRunId, comparison.urlId, 'images', comparison.resolution) : '';
     const diff = imagePath(run.id, comparison.urlId, 'diffs', comparison.resolution);
 
-    if (comparison.status === 'added') {
+    if (comparison.status === 'added' || comparison.status === 'unchanged') {
         return (
             <SimpleGrid cols={1}>
                 <Figure caption="This run" src={current} />
@@ -57,7 +57,7 @@ function Figure({ caption, src }: { caption: string; src: string }) {
     return (
         <Stack gap={4}>
             <Text size="sm" fw={500}>{caption}</Text>
-            <Image src={src} alt={`${caption} screenshot`} radius="sm" />
+            <Image src={src} loading="lazy" alt={`${caption} screenshot`} radius="sm" />
         </Stack>
     );
 }

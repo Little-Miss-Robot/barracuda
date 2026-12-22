@@ -1,4 +1,4 @@
-import {Resolution} from "./Resolution";
+import { Resolution } from '@/entities/Resolution';
 
 export type PageComparison = {
     urlId: string

@@ -1,5 +1,5 @@
-import { isActive } from './format';
-import type { Capture, ListedRun, Project, Resolution } from './types';
+import { isActive } from '@/ui/format';
+import type { Capture, ListedRun, Project, Resolution } from '@/ui/types';
 
 export class ApiError extends Error {
     status: number;
@@ -35,6 +35,7 @@ export function getProject(urlId: string): Promise<Project> {
 
 export function createProject(input: {
     url: string;
+    scan?: Partial<Project['scan']>;
     name?: string;
     resolutions?: Resolution[];
     extraUrls?: string[];
@@ -47,6 +48,7 @@ export function createProject(input: {
 }
 
 export function updateProject(urlId: string, input: {
+    scan: Project['scan'];
     name: string;
     resolutions: Resolution[];
     extraUrls: string[];

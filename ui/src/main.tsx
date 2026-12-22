@@ -1,14 +1,14 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
-import {QueryClient, QueryClientProvider,} from '@tanstack/react-query';
-import { App } from './App';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { App } from '@/ui/App';
 import '@mantine/core/styles.css';
 import '@mantine/notifications/styles.css';
 
-import {Anchor, Card, createTheme, MantineProvider, Paper} from '@mantine/core';
-import {ModalsProvider} from '@mantine/modals';
-import {Notifications} from '@mantine/notifications';
+import { Anchor, Card, createTheme, MantineProvider, Paper } from '@mantine/core';
+import { ModalsProvider } from '@mantine/modals';
+import { Notifications } from '@mantine/notifications';
 
 const root = document.getElementById('root');
 
@@ -22,16 +22,16 @@ const theme = createTheme({
     defaultRadius: 'md',
     colors: {
         primary: [
-            "#f1f0ff",
-            "#dfdef4",
-            "#bcbae2",
-            "#9794d0",
-            "#7773c0",
-            "#635fb7",
-            "#5954b4",
-            "#49459f",
-            "#403d8f",
-            "#36347f"
+            '#f1f0ff',
+            '#dfdef4',
+            '#bcbae2',
+            '#9794d0',
+            '#7773c0',
+            '#635fb7',
+            '#5954b4',
+            '#49459f',
+            '#403d8f',
+            '#36347f',
         ],
         dark: [
             '#d6d6d6',
@@ -71,10 +71,10 @@ const theme = createTheme({
                 },
             },
         }),
-    }
+    },
 });
 
-const queryClient = new QueryClient()
+const queryClient = new QueryClient();
 
 createRoot(root).render(
     <QueryClientProvider client={queryClient}>
