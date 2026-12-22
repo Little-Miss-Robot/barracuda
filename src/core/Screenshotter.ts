@@ -46,30 +46,50 @@ export default class Screenshotter {
                 try {
                     let next = 0;
                     let writes = Promise.resolve();
+                    
                     const worker = async () => {
                         while (next < urls.length) {
                             const index = next++;
                             const url = urls[index];
                             const urlId = urlIds[index];
                             const page = await context.newPage();
+                            
                             let capture: Capture;
 
                             try {
+                                // Go to the URL and wait for the page to load
                                 await page.goto(url, {
                                     waitUntil: 'load',
                                     timeout: scan.timeoutMs,
                                 });
+
+                                // Wait for all fonts to be loaded before taking the screenshot
                                 await page.evaluate(() => document.fonts.ready);
-                                if (scan.fullPage) await this.settle(page);
+
+                                // If fullPage is requested, wait for the page to settle before taking the screenshot
+                                if (scan.fullPage) {
+                                    await this.settle(page);
+                                }
+
+                                // Inject the screenshot script into the page
                                 await this.inject(page, screenshotScript);
-                                if (scan.delayMs) await page.waitForTimeout(scan.delayMs);
+
+                                // Wait for the specified delay before taking the screenshot, if any
+                                if (scan.delayMs) {
+                                    await page.waitForTimeout(scan.delayMs);
+                                }
+
                                 const path = screenshotPath(runId, urlId, resolution);
+
+                                // Take the screenshot
                                 const screenshot = await page.screenshot({
                                     fullPage: scan.fullPage,
                                     animations: 'disabled',
                                 });
 
+                                // Write the screenshot to the filesystem
                                 await this.filesystem.write(path, screenshot);
+
                                 capture = {
                                     url,
                                     urlId,
@@ -101,8 +121,11 @@ export default class Screenshotter {
                             await writes;
                         }
                     };
+
                     const workers = Array.from({ length: Math.min(scan.concurrency, urls.length) }, worker);
+                    
                     const results = await Promise.allSettled(workers);
+                    
                     for (const result of results) {
                         if (result.status === 'rejected') throw result.reason;
                     }

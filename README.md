@@ -34,42 +34,6 @@ Copy `.env.example` to `.env` in the repository root to override defaults. Resta
 | BARRACUDA_STORAGE_PATH | ./storage | Data directory, relative to the repository or absolute |
 | BARRACUDA_CONCURRENCY | 4 | Default parallel pages per run, from 1 to 16. Saved project settings take precedence |
 
-
-## Lint and imports
-
-After installing both dependency sets, run `npm run lint` or `npm run lint:fix` from the repository root.
-ESLint uses the UI package's TypeScript parser for both source trees.
-Use `@/core/UrlScraper` for backend modules, `@/entities/Run` for shared types and `@/ui/api` for UI modules.
-The Vite scripts use the native config loader with tsx so aliases work inside the config itself.
-
-## Project settings
-
-Open the gear icon on a project to configure page selection. Older projects default to crawling 100 pages.
-The project API accepts partial overrides under `scan` on POST and PATCH. For example:
-
-```json
-{
-  "scan": {
-    "mode": "custom",
-    "customUrls": ["/", "/contact", "/products/example"],
-    "concurrency": 4
-  }
-}
-```
-
-| Mode | Pages captured |
-| --- | --- |
-| crawl | Start at the project URL and follow same-origin links in discovery order. Skip images, media and fonts during discovery |
-| sitemap | Read a same-origin XML sitemap or sitemap index from sitemapUrl (default /sitemap.xml). Use direct URLs without redirects. Up to 100 XML files |
-| custom | Only customUrls, one root-relative path or full HTTP(S) URL per line. Include / for the homepage |
-| baseline | Reuse the exact URL list from the approved run. Run another mode first to establish a baseline |
-
-For crawl and sitemap, `maxPages` limits discovered pages (1–10,000). Extra URLs are appended outside this limit.
-The optional `include` and `exclude` lists contain pathname globs such as `/nl/**`. Exclusions win.
-The crawler reads the starting page for links even if it is filtered out, then follows only matching paths.
-For custom, crawl and sitemap, fragments are stripped and `ignoreQuery` optionally removes query strings before deduplication.
-Switching to a smaller list can mark unselected baseline pages as removed.
-
 ## What a run does
 
 1. Select the URLs using the project settings.
@@ -109,10 +73,6 @@ By default, everything lives under `storage/`:
 The site id and page id are slugs derived from the URL hostname, port, path, and query string.
 
 Runs saved before comparison scores were stored get those scores the first time you open them. That pass can take several seconds.
-
-## HTTP tests
-
-Run `npm test` from the repository root. Tests use an isolated temporary directory, a local HTTP server and Playwright Chromium.
 
 ## Project layout
 
