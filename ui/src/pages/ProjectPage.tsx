@@ -1,6 +1,8 @@
 import { ActionIcon, Button, Group, Stack, Title } from '@mantine/core';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { createRun } from '@/ui/api';
+import { useQueryClient } from '@tanstack/react-query';
+import { notifications } from '@mantine/notifications';
+import { createRun, messageFrom } from '@/ui/api';
 import { RunsTable } from '@/ui/components/entities/RunsTable';
 import { ProjectHeader } from '@/ui/components/project/ProjectHeader';
 import { useWindowTitle } from '@/ui/hooks/useWindowTitle';
@@ -12,6 +14,7 @@ import { GearIcon } from '@phosphor-icons/react';
 
 export function ProjectPage() {
     const { urlId = '' } = useParams();
+    const client = useQueryClient();
     const navigate = useNavigate();
 
     const { project } = useProject(urlId);
@@ -24,9 +27,10 @@ export function ProjectPage() {
     async function onStart() {
         try {
             const created = await createRun(project!.url);
+            void client.invalidateQueries({ queryKey: ['listedRuns'] });
             navigate(`/runs/${created.run.id}`);
         } catch (reason) {
-            //
+            notifications.show({ color: 'red', message: messageFrom(reason) });
         }
     }
 

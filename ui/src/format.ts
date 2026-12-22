@@ -22,6 +22,20 @@ const comparisonRank: Record<ComparisonStatus, number> = {
     unchanged: 4,
 };
 
+// Older run records can contain just the project or page ID.
+export function parsePageUrl(value: string): URL | undefined {
+    try {
+        const url = new URL(value);
+        if (url.protocol === 'http:' || url.protocol === 'https:') return url;
+    } catch {
+        return undefined;
+    }
+}
+
+export function runHost(run: Run): string {
+    return parsePageUrl(run.url)?.host ?? run.urlId;
+}
+
 export function formatResolution(resolution: Resolution): string {
     return `${resolution.width}×${resolution.height}`;
 }
@@ -111,6 +125,14 @@ export function comparisonSummary(comparisons: PageComparison[]): string {
     return [...counts.entries()]
         .map(([status, count]) => `${count} ${label(status as ComparisonStatus).toLowerCase()}`)
         .join(', ') + '.';
+}
+
+export function progressOf(run: Run) {
+    const { step, done = 0, total = 0 } = run.activity ?? {};
+    const fraction = total ? done / total : 0;
+    if (step === 'comparing') return Math.min(99, Math.floor(80 + 20 * fraction));
+    if (step === 'capturing') return Math.floor(20 + 60 * fraction);
+    return Math.floor(19 * fraction);
 }
 
 export function imagePath(

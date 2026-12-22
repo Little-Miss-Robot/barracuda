@@ -6,6 +6,7 @@ import {
     NotepadIcon,
     TerminalWindowIcon,
 } from '@phosphor-icons/react';
+import { ActiveRuns } from '@/ui/components/run/ActiveRuns';
 import { Link } from 'react-router-dom';
 import ModuleNavIcon from '@/ui/components/shell/ModuleNavIcon';
 
@@ -35,6 +36,7 @@ export function AppNavbar() {
                 <ModuleNavIcon path="/logs" label="Logs">
                     <NotepadIcon size={24} />
                 </ModuleNavIcon>
+                <ActiveRuns />
             </Stack>
         </Stack>
     );

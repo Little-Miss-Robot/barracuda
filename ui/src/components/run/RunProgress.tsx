@@ -1,57 +1,68 @@
-import { Anchor, Image, List, Paper, Progress, Stack, Text, Title } from '@mantine/core';
-import { formatResolution, imagePath, isActive } from '@/ui/format';
-import type { Capture, Run } from '@/ui/types';
+import { useEffect, useState } from 'react';
+import { Group, Paper, Progress, SimpleGrid, Stack, Text } from '@mantine/core';
+import { activityLabel, formatResolution, imagePath, parsePageUrl, progressOf } from '@/ui/format';
+import { useQueryClient } from '@tanstack/react-query';
+import type { ListedRun, Run } from '@/ui/types';
 
-export function RunProgress({ run, latest }: { run: Run; latest: Capture | null }) {
-    const captures = run.captures ?? [];
+function time(seconds: number) {
+    return Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
+}
 
-    if (!isActive(run.status) || (run.activity?.step === 'scraping' && captures.length === 0)) {
-        return null;
-    }
-
-    const total = run.activity?.total ?? 0;
-    const done = run.activity?.done ?? captures.length;
-    const preview = latest?.status === 'captured'
-        ? latest
-        : [...captures].reverse().find((capture) => capture.status === 'captured');
-
+export function RunProgress({ run }: { run: Run }) {
+    const [now, setNow] = useState(Date.now);
+    useEffect(() => {
+        const timer = setInterval(() => setNow(Date.now()), 1000);
+        return () => clearInterval(timer);
+    }, []);
+    const { step, startedAt, done = 0, total = 0 } = run.activity ?? {};
+    const elapsed = Math.max(0, Math.floor((now - Date.parse(run.createdAt)) / 1000));
+    const remaining = startedAt && done && step !== 'scraping'
+        ? Math.max(0, Math.round((now - Date.parse(startedAt)) / 1000 * (total - done) / done)) : null;
+    const previous = useQueryClient().getQueryData<ListedRun[]>(['listedRuns'])?.find(item =>
+        item.run.urlId === run.urlId && item.run.mode === run.mode && item.run.timings && !item.run.retryOf)?.run;
+    const estimate = previous?.timings?.totalMs;
+    const eta = estimate && !run.retryOf && estimate > elapsed * 1000
+        ? Math.ceil(estimate / 1000 - elapsed) : null;
+    const percent = progressOf(run);
+    const recent = run.captures?.slice(-4).reverse() ?? [];
     return (
-        <Stack gap="sm">
-            <Title order={2}>Screenshots</Title>
-            {run.activity?.step === 'capturing' && total > 0 ? (
-                <Progress value={Math.min(100, (done / total) * 100)} animated />
-            ) : null}
-            {preview ? (
-                <Paper withBorder p="sm">
-                    <Text size="sm" mb="xs">
-                        <Anchor href={preview.url} target="_blank" rel="noreferrer">{preview.url}</Anchor>
-                        {' · '}
-                        {formatResolution(preview.resolution)}
-                    </Text>
-                    <Image
-                        src={imagePath(run.id, preview.urlId, 'images', preview.resolution)}
-                        alt={`Latest capture of ${preview.url}`}
-                        mah={360}
-                        fit="contain"
-                        radius="sm"
-                    />
-                </Paper>
-            ) : null}
-            {captures.length > 0 ? (
-                <List spacing="xs">
-                    {[...captures].reverse().map((capture) => (
-                        <List.Item key={`${capture.urlId}-${capture.resolution.width}x${capture.resolution.height}`}>
-                            <Anchor href={capture.url} target="_blank" rel="noreferrer">{capture.url}</Anchor>
-                            {' · '}
-                            {formatResolution(capture.resolution)}
-                            {' · '}
-                            <Text span c={capture.status === 'failed' ? 'red' : 'dimmed'}>
-                                {capture.status === 'captured' ? 'Captured' : capture.message || 'Failed'}
+        <Paper withBorder p="lg">
+            <Stack>
+                <Group justify="space-between">
+                    <Text fw={600} aria-live="polite">{activityLabel(run) ?? 'Waiting to start'}</Text>
+                    <Text fw={600}>{`≈ ${percent}%`}</Text>
+                </Group>
+                <Progress value={Math.max(percent, 1)} animated size="lg" aria-label="Estimated scan progress" />
+                <Group justify="space-between">
+                    <Text size="sm">{`Elapsed ${time(elapsed)}`}</Text>
+                    {eta !== null && <Text size="sm" c="dimmed">{`≈ ${time(eta)} remaining based on the previous scan`}</Text>}
+                    {remaining !== null && <Text size="sm" c="dimmed">{`About ${time(remaining)} left in this step`}</Text>}
+                </Group>
+                <SimpleGrid cols={{ base: 1, sm: 3 }}>
+                    {['scraping', 'capturing', 'comparing'].map((phase, index) => {
+                        const current = phase === step;
+                        const finished = step === 'comparing' && index < 2 || step === 'capturing' && !index;
+                        const count = current && total ? ` · ${done} / ${total}` : '';
+                        return (
+                            <Text key={phase} size="sm" fw={600} c={current ? 'violet' : finished ? 'teal' : 'dimmed'}>
+                                {`${finished ? '✓' : index + 1}  ${['Discover pages', 'Capture screenshots', 'Compare'][index]}${count}`}
                             </Text>
-                        </List.Item>
+                        );
+                    })}
+                </SimpleGrid>
+                {!!recent.length && <Text size="sm" fw={600}>Recent captures</Text>}
+                <SimpleGrid cols={{ base: 2, md: 4 }}>
+                    {recent.map(item => (
+                        <Stack key={item.urlId + formatResolution(item.resolution)} gap={4} style={{ minWidth: 0 }}>
+                            {item.status === 'captured' ? (
+                                <img alt="" style={{ width: '100%', borderRadius: 6 }} src={imagePath(run.id, item.urlId, 'images', item.resolution, true)} />
+                            ) : <Text size="xs" c="red" lineClamp={3}>{item.message}</Text>}
+                            <Text size="sm" truncate title={item.url}>{parsePageUrl(item.url)?.pathname ?? item.url}</Text>
+                            <Text size="xs" c="dimmed">{formatResolution(item.resolution)}</Text>
+                        </Stack>
                     ))}
-                </List>
-            ) : null}
-        </Stack>
+                </SimpleGrid>
+            </Stack>
+        </Paper>
     );
 }
