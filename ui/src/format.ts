@@ -118,11 +118,12 @@ export function imagePath(
     urlId: string,
     kind: 'images' | 'diffs',
     resolution?: Resolution,
+    thumbnail = false,
 ): string {
     const path = `/runs/${encodeURIComponent(runId)}/${kind}/${encodeURIComponent(urlId)}`;
 
     if (!resolution) {
-        return path;
+        return thumbnail ? path + '?thumbnail=1' : path;
     }
 
     const params = new URLSearchParams({
@@ -130,5 +131,6 @@ export function imagePath(
         height: String(resolution.height),
     });
 
+    if (thumbnail) params.set('thumbnail', '1');
     return `${path}?${params}`;
 }

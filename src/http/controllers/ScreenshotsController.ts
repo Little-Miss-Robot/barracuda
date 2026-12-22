@@ -65,7 +65,7 @@ export class ScreenshotsController {
             return;
         }
 
-        const bytes = await this.screenshots.get(runId, urlId, kind, resolution?.data);
+        const bytes = await this.screenshots.get(runId, urlId, kind, resolution?.data, request.query.thumbnail === '1');
 
         if (!bytes) {
             this.notFound(response);
