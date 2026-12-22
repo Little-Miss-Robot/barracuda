@@ -1,3 +1,4 @@
+import type { CrawlFailure } from '@/entities/Discovery';
 import type { Capture } from '@/entities/Capture';
 import type { PageComparison } from '@/entities/PageComparison';
 import type { Resolution } from '@/entities/Resolution';
@@ -14,7 +15,7 @@ export type Run = {
     urlIds: string[];
     urls: string[];
     resolutions?: Resolution[];
-    failures: { url: string; message: string }[];
+    failures: CrawlFailure[];
     pending: string[];
     captures?: Capture[];
     activity?: RunActivity;

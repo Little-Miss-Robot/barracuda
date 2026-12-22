@@ -1,140 +1,95 @@
-import { Filesystem, Logger } from '@littlemissrobot/highfive';
-import { chromium, type Page } from 'playwright';
-import { screenshotPath } from '@/utils/screenshots';
-import UrlIdGenerator from '@/core/UrlIdGenerator';
-import { Capture } from '@/entities/Capture';
+import type { Filesystem, Logger } from '@littlemissrobot/highfive';
+import type { BrowserContext, Page } from 'playwright';
+import type { BrowserManager } from '@/core/BrowserManager';
+import type { Capture } from '@/entities/Capture';
+import type { Resolution } from '@/entities/Resolution';
 import type { ScanSettings } from '@/entities/Scan';
-import { defaults } from '@/utils/scan';
-import { Resolution } from '@/entities/Resolution';
+import type { Shot } from '@/entities/Shot';
+import { screenshotPath } from '@/utils/screenshots';
+
+export interface ScreenshotRequest {
+    urls: string[];
+    urlIds: string[];
+    runId: string;
+    resolutions: Resolution[];
+    screenshotScript: string;
+    scan: ScanSettings;
+    onCapture: (capture: Capture) => Promise<void>;
+}
 
 export default class Screenshotter {
-
-    private urlIdGenerator: UrlIdGenerator;
-    private filesystem: Filesystem;
-    private logger: Logger;
-
     constructor(
-        urlIdGenerator: UrlIdGenerator,
-        filesystem: Filesystem,
-        logger: Logger,
-    ) {
-        this.urlIdGenerator = urlIdGenerator;
-        this.filesystem = filesystem;
-        this.logger = logger;
+        private readonly browsers: BrowserManager,
+        private readonly filesystem: Filesystem,
+        private readonly logger: Logger,
+    ) {}
+
+    public async start(request: ScreenshotRequest): Promise<void> {
+        this.logger.info('Starting headless browser for screenshotting');
+        await this.browsers.withBrowser(async browser => {
+            for (const resolution of request.resolutions) {
+                await this.browsers.withContext(
+                    browser,
+                    { viewport: resolution, deviceScaleFactor: 1 },
+                    context => this.captureResolution(context, resolution, request),
+                );
+            }
+        });
     }
 
-    public async start(
-        urls: string[],
-        runId: string,
-        resolutions: Resolution[],
-        screenshotScript = '',
-        onCapture?: (capture: Capture) => Promise<void>,
-        scan: ScanSettings = defaults(4),
-        urlIds = urls.map(url => this.urlIdGenerator.generate(url)),
-    ) {
-        this.logger.info('Starting headless browser for screenshotting');
+    private async captureResolution(
+        context: BrowserContext,
+        resolution: Resolution,
+        request: ScreenshotRequest,
+    ): Promise<void> {
+        const { urls, urlIds, scan, onCapture } = request;
+        let next = 0;
+        let writes = Promise.resolve();
 
-        const browser = await chromium.launch({ headless: true });
-
-        try {
-            for (const resolution of resolutions) {
-                const context = await browser.newContext({
-                    viewport: { width: resolution.width, height: resolution.height },
-                    deviceScaleFactor: 1,
-                });
-
-                try {
-                    let next = 0;
-                    let writes = Promise.resolve();
-                    
-                    const worker = async () => {
-                        while (next < urls.length) {
-                            const index = next++;
-                            const url = urls[index];
-                            const urlId = urlIds[index];
-                            const page = await context.newPage();
-                            
-                            let capture: Capture;
-
-                            try {
-                                // Go to the URL and wait for the page to load
-                                await page.goto(url, {
-                                    waitUntil: 'load',
-                                    timeout: scan.timeoutMs,
-                                });
-
-                                // Wait for all fonts to be loaded before taking the screenshot
-                                await page.evaluate(() => document.fonts.ready);
-
-                                // If fullPage is requested, wait for the page to settle before taking the screenshot
-                                if (scan.fullPage) {
-                                    await this.settle(page);
-                                }
-
-                                // Inject the screenshot script into the page
-                                await this.inject(page, screenshotScript);
-
-                                // Wait for the specified delay before taking the screenshot, if any
-                                if (scan.delayMs) {
-                                    await page.waitForTimeout(scan.delayMs);
-                                }
-
-                                const path = screenshotPath(runId, urlId, resolution);
-
-                                // Take the screenshot
-                                const screenshot = await page.screenshot({
-                                    fullPage: scan.fullPage,
-                                    animations: 'disabled',
-                                });
-
-                                // Write the screenshot to the filesystem
-                                await this.filesystem.write(path, screenshot);
-
-                                capture = {
-                                    url,
-                                    urlId,
-                                    resolution,
-                                    status: 'captured',
-                                };
-
-                                this.logger.info(`Saved ${url} at ${resolution.width}x${resolution.height} → ${path}`);
-
-                            } catch (error) {
-
-                                this.logger.error(`Failed to capture ${url}`);
-
-                                capture = {
-                                    url,
-                                    urlId,
-                                    resolution,
-                                    status: 'failed',
-                                    message: error instanceof Error ? error.message : String(error),
-                                };
-
-                            } finally {
-
-                                await page.close();
-                            }
-
-                            // Serialize updates to the shared run record, even when pages finish together.
-                            writes = writes.then(async () => onCapture?.(capture));
-                            await writes;
-                        }
-                    };
-
-                    const workers = Array.from({ length: Math.min(scan.concurrency, urls.length) }, worker);
-                    
-                    const results = await Promise.allSettled(workers);
-                    
-                    for (const result of results) {
-                        if (result.status === 'rejected') throw result.reason;
-                    }
-                } finally {
-                    await context.close();
-                }
+        const worker = async () => {
+            while (next < urls.length) {
+                const index = next++;
+                const shot = { url: urls[index], urlId: urlIds[index], resolution };
+                const capture = await this.capture(context, shot, request);
+                // Serialize updates to the shared run record as workers finish.
+                writes = writes.then(() => onCapture(capture));
+                await writes;
             }
+        };
+
+        const workers = Array.from({ length: Math.min(scan.concurrency, urls.length) }, worker);
+        const results = await Promise.allSettled(workers);
+        for (const result of results) {
+            if (result.status === 'rejected') throw result.reason;
+        }
+    }
+
+    private async capture(context: BrowserContext, shot: Shot, request: ScreenshotRequest): Promise<Capture> {
+        const { url, urlId, resolution } = shot;
+        const { scan, screenshotScript, runId } = request;
+
+        const page = await context.newPage();
+        try {
+            const response = await page.goto(url, { waitUntil: 'load', timeout: scan.timeoutMs });
+            if (response && !response.ok()) throw new Error(`HTTP ${response.status()}`);
+
+            await page.evaluate(() => document.fonts.ready);
+            if (scan.fullPage) await this.settle(page);
+            await this.inject(page, screenshotScript);
+            if (scan.delayMs) await page.waitForTimeout(scan.delayMs);
+
+            const path = screenshotPath(runId, urlId, resolution);
+            const screenshot = await page.screenshot({ fullPage: scan.fullPage, animations: 'disabled' });
+            await this.filesystem.write(path, screenshot);
+            this.logger.info(`Saved ${url} at ${resolution.width}x${resolution.height} → ${path}`);
+            return { ...shot, status: 'captured' };
+        } catch (error) {
+            this.logger.error(`Failed to capture ${url}`);
+            return { ...shot, status: 'failed', message: error instanceof Error ? error.message : String(error) };
         } finally {
-            await browser.close();
+            await page.close().catch(error => {
+                console.warn('Could not close screenshot page', error);
+            });
         }
     }
 

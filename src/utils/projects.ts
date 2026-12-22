@@ -1,3 +1,4 @@
+import { normalizePageUrl } from '@/utils/url';
 import { ProjectError } from '@/errors/ProjectError';
 import { Resolution } from '@/entities/Resolution';
 
@@ -41,14 +42,7 @@ export function mergeUrls(scraped: string[], extra: string[]): string[] {
         let href: string;
 
         try {
-            const url = new URL(value);
-
-            if (!['http:', 'https:'].includes(url.protocol)) {
-                continue;
-            }
-
-            url.hash = '';
-            href = url.href;
+            href = normalizePageUrl(value).href;
         } catch {
             continue;
         }
@@ -69,21 +63,11 @@ export function defaultResolutions(): Resolution[] {
 }
 
 export function parseHttpUrl(value: string): URL {
-    let parsed: URL;
-
     try {
-        parsed = new URL(value.trim());
+        return normalizePageUrl(value.trim());
     } catch {
         throw new ProjectError('Enter a valid HTTP or HTTPS URL.', 400);
     }
-
-    if (!['http:', 'https:'].includes(parsed.protocol)) {
-        throw new ProjectError('Enter a valid HTTP or HTTPS URL.', 400);
-    }
-
-    parsed.hash = '';
-
-    return parsed;
 }
 
 export function readName(value: unknown): string {
