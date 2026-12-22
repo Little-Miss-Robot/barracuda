@@ -6,6 +6,14 @@ import { screenshotCandidates } from '@/utils/screenshots';
 export class ScreenshotsService {
     constructor(private readonly filesystem: Filesystem) {}
 
+    /**
+     * Read a screenshot or diff, returning undefined for invalid IDs or missing files.
+     * @param runId
+     * @param urlId
+     * @param kind
+     * @param [resolution]
+     * @returns {Promise<Uint8Array | undefined>}
+     */
     public async get(
         runId: string,
         urlId: string,

@@ -17,6 +17,10 @@ export class ProjectsController {
         this.registerRoutes();
     }
 
+    /**
+     * Register the projects routes.
+     * @returns {void}
+     */
     private registerRoutes(): void {
         this.router.param('urlId', (_request, _response, next, id: string) => {
             if (!urlIdPattern.test(id)) {
@@ -35,28 +39,58 @@ export class ProjectsController {
         this.router.delete('/:urlId', this.delete);
     }
 
-    private list = async (_request: Request, response: Response) => {
+    /**
+     * Return all projects.
+     * @param _request
+     * @param response
+     * @returns {Promise<void>}
+     */
+    private list = async (_request: Request, response: Response): Promise<void> => {
         response.json(await this.projects.list());
     };
 
-    private create = async (request: Request, response: Response) => {
+    /**
+     * Validate the project settings and return the new project with HTTP 201.
+     * @param request
+     * @param response
+     * @returns {Promise<void>}
+     */
+    private create = async (request: Request, response: Response): Promise<void> => {
         const input = createProjectBody.parse(request.body);
         const project = await this.projects.create(input);
         
         response.status(201).json(project);
     };
 
-    private get = async (request: ProjectRequest, response: Response) => {
+    /**
+     * Return the project identified by its URL ID.
+     * @param request
+     * @param response
+     * @returns {Promise<void>}
+     */
+    private get = async (request: ProjectRequest, response: Response): Promise<void> => {
         response.json(await this.projects.get(request.params.urlId));
     };
 
-    private update = async (request: ProjectRequest, response: Response) => {
+    /**
+     * Apply the supplied settings and return the updated project.
+     * @param request
+     * @param response
+     * @returns {Promise<void>}
+     */
+    private update = async (request: ProjectRequest, response: Response): Promise<void> => {
         const patch = updateProjectBody.parse(request.body);
         
         response.json(await this.projects.update(request.params.urlId, patch));
     };
 
-    private delete = async (request: ProjectRequest, response: Response) => {
+    /**
+     * Delete the project and its runs and respond with HTTP 204.
+     * @param request
+     * @param response
+     * @returns {Promise<void>}
+     */
+    private delete = async (request: ProjectRequest, response: Response): Promise<void> => {
         await this.projects.delete(request.params.urlId);
         
         response.status(204).end();
