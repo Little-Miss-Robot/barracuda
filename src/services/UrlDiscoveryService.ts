@@ -8,7 +8,7 @@ export class UrlDiscoveryService {
     private pages: PageCrawler;
     private sitemaps: SitemapCrawler;
 
-    constructor(pages: PageCrawler,sitemaps: SitemapCrawler) {
+    constructor(pages: PageCrawler ,sitemaps: SitemapCrawler) {
         this.pages = pages;
         this.sitemaps = sitemaps;
     }

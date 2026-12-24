@@ -9,10 +9,13 @@ export class CrawlQueue {
     private seen = new Set<string>();
     private processed = 0;
 
-    public readonly start: URL;
+    public start: URL;
+    private scan: ScanSettings;
 
-    constructor(startUrl: string, private readonly scan: ScanSettings) {
+    constructor(startUrl: string, scan: ScanSettings) {
         validateCrawlSettings(scan);
+
+        this.scan = scan;
         this.start = normalizePageUrl(startUrl, startUrl, scan.ignoreQuery);
     }
 
@@ -28,7 +31,6 @@ export class CrawlQueue {
         return this.urls.length >= this.scan.maxPages;
     }
 
-    /** Keep discoveries beyond the selection limit so the UI can list pending pages. */
     public add(value: string): boolean {
         let url: URL;
         try {
@@ -57,7 +59,6 @@ export class CrawlQueue {
         for (const value of values) this.add(value);
     }
 
-    /** Reading a batch never advances the cursor before its requests finish. */
     public nextBatch(): string[] {
         return this.urls.slice(this.processed, Math.min(this.processed + this.scan.concurrency, this.total));
     }
