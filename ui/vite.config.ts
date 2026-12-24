@@ -3,7 +3,7 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
 import { existsSync } from 'node:fs';
-import { Config } from '@/core/Config';
+import { Config } from '@/config/Config';
 
 const envFile = new URL('../.env', import.meta.url);
 if (existsSync(envFile)) {

@@ -2,7 +2,7 @@ import type { Logger, ServiceProvider } from '@littlemissrobot/highfive';
 import { LocalFilesystem } from '@/core/LocalFilesystem';
 import UrlIdGenerator from '@/core/UrlIdGenerator';
 import FileLogger from '@/core/FileLogger';
-import { Config } from '@/core/Config';
+import { Config } from '@/config/Config';
 
 export type InfrastructureDependencies = {
     config: () => Config;

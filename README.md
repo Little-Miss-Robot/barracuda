@@ -40,6 +40,11 @@ Copy `.env.example` to `.env` in the repository root to override defaults. Resta
 2. Capture each resolution in turn, with up to `concurrency` pages in parallel. Set 1 for sites that need sequential visits.
 3. Compare against the approved baseline and record discovery, capture, comparison and total times in milliseconds.
 
+Custom page and sitemap URLs must start with a single `/` or an absolute HTTP(S) URL with a host.
+Use forward slashes in paths. Barracuda rejects backslashes, tabs and line breaks before the query
+or fragment because browsers can interpret them as a change of host. Custom URLs may point to other
+origins. Sitemaps must match the project's scheme, host and effective port.
+
 The default viewport is 1440×900. Chromium waits for load and web fonts. With `fullPage` enabled (default),
 it scrolls to trigger lazy loading and waits for images to decode. The screenshot script runs before
 the optional `delayMs` (0–60,000). CSS animations are disabled during capture. Navigation uses
@@ -89,6 +94,8 @@ The app is TypeScript, executed directly with `tsx`. There is no compile step.
 | `src/container.ts` | Dependency injection |
 | `src/core/VisRegTester.ts` | Creates a run, crawls, screenshots, compares, and approves baselines |
 | `src/services/UrlDiscoveryService.ts` | Select the discovery mode and merge extra URLs |
+| `src/config/Config.ts` | Application configuration, scan defaults and concurrency limits |
+| `src/validation/scan.ts` | Scan schemas and validation of merged settings |
 | `src/utils/url.ts` | HTTP(S) URL normalization |
 | `src/core/crawling/` | Page and sitemap traversal, link extraction and per-crawl queues |
 | `src/core/BrowserManager.ts` | Isolated Chromium sessions for crawling and screenshots |

@@ -17,7 +17,8 @@ import { Project } from '@/entities/Project';
 import { ProjectError } from '@/errors/ProjectError';
 import { Run } from '@/entities/Run';
 
-import { defaults, readScan } from '@/utils/scan';
+import type { Config } from '@/config/Config';
+import { resolveScanSettings } from '@/validation/scan';
 
 export class ProjectRepository {
 
@@ -26,7 +27,7 @@ export class ProjectRepository {
     private readonly idStorage: KeyValueStore<string>;
     private readonly filesystem: Filesystem & ListingFilesystem;
     private readonly urlIdGenerator: UrlIdGenerator;
-    private readonly concurrency: number;
+    private readonly config: Config;
 
     constructor(
         storage: KeyValueStore<Project>,
@@ -34,14 +35,14 @@ export class ProjectRepository {
         idStorage: KeyValueStore<string>,
         filesystem: Filesystem & ListingFilesystem,
         urlIdGenerator: UrlIdGenerator,
-        concurrency = 4,
+        config: Config,
     ) {
         this.storage = storage;
         this.runStorage = runStorage;
         this.idStorage = idStorage;
         this.filesystem = filesystem;
         this.urlIdGenerator = urlIdGenerator;
-        this.concurrency = concurrency;
+        this.config = config;
     }
 
     public async list(): Promise<Project[]> {
@@ -65,7 +66,7 @@ export class ProjectRepository {
             urlId: stored.urlId,
             url: stored.url,
             name: stored.name,
-            scan: stored.scan ?? defaults(this.concurrency),
+            scan: stored.scan ?? this.config.defaultScanSettings,
             resolutions: stored.resolutions?.length ? stored.resolutions : defaultResolutions(),
             extraUrls: stored.extraUrls ?? [],
             screenshotScript: stored.screenshotScript ?? '',
@@ -85,7 +86,7 @@ export class ProjectRepository {
             urlId,
             url: parsed.href,
             name: parsed.hostname,
-            scan: defaults(this.concurrency),
+            scan: this.config.defaultScanSettings,
             resolutions: defaultResolutions(),
             extraUrls: [],
             screenshotScript: '',
@@ -111,7 +112,7 @@ export class ProjectRepository {
         const project: Project = {
             urlId,
             url: parsed.href,
-            scan: readScan(input.scan, parsed.href, defaults(this.concurrency)),
+            scan: resolveScanSettings(input.scan, parsed.href, this.config.defaultScanSettings),
             name: input.name === undefined ? parsed.hostname : readName(input.name),
             resolutions: input.resolutions === undefined ? defaultResolutions() : readResolutions(input.resolutions),
             extraUrls: input.extraUrls === undefined ? [] : readExtraUrls(input.extraUrls),
@@ -142,7 +143,7 @@ export class ProjectRepository {
 
         const next: Project = {
             ...existing,
-            scan: readScan(patch.scan, existing.url, existing.scan),
+            scan: resolveScanSettings(patch.scan, existing.url, existing.scan),
             name: patch.name === undefined ? existing.name : readName(patch.name),
             resolutions: patch.resolutions === undefined ? existing.resolutions : readResolutions(patch.resolutions),
             extraUrls: patch.extraUrls === undefined ? existing.extraUrls : readExtraUrls(patch.extraUrls),
