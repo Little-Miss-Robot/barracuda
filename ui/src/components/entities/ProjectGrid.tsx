@@ -1,7 +1,7 @@
-import {Grid, Text} from '@mantine/core';
-import {Project} from "../../../../src/entities/Project";
-import {ProjectCard} from "./ProjectCard";
-import {ListedRun} from "../../../../src/entities/ListedRun";
+import { Grid, Text } from '@mantine/core';
+import { Project } from '@/entities/Project';
+import { ProjectCard } from '@/ui/components/entities/ProjectCard';
+import { ListedRun } from '@/entities/ListedRun';
 
 type Props = {
     projects: Project[],
@@ -27,5 +27,5 @@ export default function ProjectGrid({ projects, runs }: Props) {
                 </Grid>
             ) : null}
         </>
-    )
+    );
 }

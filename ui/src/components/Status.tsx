@@ -1,5 +1,5 @@
 import { Alert, Group, Loader, Stack, Text, Title } from '@mantine/core';
-import { Crumbs } from './Crumbs';
+import { Crumbs } from '@/ui/components/Crumbs';
 
 export function ErrorAlert({ message }: { message: string | null }) {
     if (!message) {

@@ -1,8 +1,8 @@
-import Widget from "../Widget";
-import {RunsTable} from "./RunsTable";
-import {useListedRuns} from "../../hooks/queries/useListedRuns";
-import {Button} from "@mantine/core";
-import {Link} from "react-router-dom";
+import Widget from '@/ui/components/Widget';
+import { RunsTable } from '@/ui/components/entities/RunsTable';
+import { useListedRuns } from '@/ui/hooks/queries/useListedRuns';
+import { Button } from '@mantine/core';
+import { Link } from 'react-router-dom';
 
 export default function RecentRunWidget() {
     const { runs } = useListedRuns();

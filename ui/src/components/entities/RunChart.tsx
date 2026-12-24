@@ -1,6 +1,6 @@
-import {ProgressLabel, ProgressRoot, ProgressSection, Tooltip} from '@mantine/core';
-import {Run} from "../../../../src/entities/Run";
-import {ComparisonStatus} from "../../types";
+import { ProgressLabel, ProgressRoot, ProgressSection, Tooltip } from '@mantine/core';
+import { Run } from '@/entities/Run';
+import { ComparisonStatus } from '@/ui/types';
 
 type Props = {
     run: Run,
@@ -48,5 +48,5 @@ export default function RunChart({ run, size = 18 }: Props) {
                 </ProgressSection>
             </Tooltip>
         </ProgressRoot>
-    )
+    );
 }

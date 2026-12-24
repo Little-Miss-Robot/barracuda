@@ -1,9 +1,9 @@
 import { Chip, Group, SegmentedControl, Stack, Text, Title } from '@mantine/core';
 import { useState } from 'react';
-import { comparisonSummary, label, sortComparisons } from '../../format';
-import type { ComparisonStatus, Run } from '../../types';
-import { ComparisonCard } from './ComparisonCard';
-import RunChart from "../entities/RunChart";
+import { comparisonSummary, label, sortComparisons } from '@/ui/format';
+import type { ComparisonStatus, Run } from '@/ui/types';
+import { ComparisonCard } from '@/ui/components/comparisons/ComparisonCard';
+import RunChart from '@/ui/components/entities/RunChart';
 
 type ViewMode = 'side' | 'overlay';
 type ComparisonFilter = 'all' | ComparisonStatus;
@@ -51,7 +51,9 @@ export function Comparisons({ run }: { run: Run }) {
                                     value={status}
                                     disabled={status !== 'all' && count === 0}
                                 >
-                                    {status === 'all' ? 'All' : label(status)} {count}
+                                    {status === 'all' ? 'All' : label(status)}
+                                    {' '}
+                                    {count}
                                 </Chip>
                             );
                         })}
@@ -68,7 +70,11 @@ export function Comparisons({ run }: { run: Run }) {
                 />
             </Group>
             <Text c="dimmed">
-                Changed pages are listed first. {comparisonSummary(ordered)} Red marks changed pixels. The overlay slider fades this run over the baseline.
+                Changed pages are listed first.
+                {' '}
+                {comparisonSummary(ordered)}
+                {' '}
+                Red marks changed pixels. The overlay slider fades this run over the baseline.
             </Text>
             {visible.length === 0 ? <Text c="dimmed">No pages match this filter.</Text> : null}
             {visible.map((comparison) => (

@@ -1,6 +1,6 @@
 import { Badge } from '@mantine/core';
-import { label } from '../../format';
-import type { ComparisonStatus } from '../../types';
+import { label } from '@/ui/format';
+import type { ComparisonStatus } from '@/ui/types';
 
 const colorMap: Record<ComparisonStatus, string> = {
     unchanged: 'gray',

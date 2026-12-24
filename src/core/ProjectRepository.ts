@@ -1,7 +1,7 @@
-import type {KeyValueStore} from "./contracts/KeyValueStore";
-import type {Filesystem} from "@littlemissrobot/highfive";
-import type {ListingFilesystem} from "./contracts/ListingFilesystem";
-import UrlIdGenerator from "./UrlIdGenerator";
+import type { KeyValueStore } from '@/contracts/KeyValueStore';
+import type { Filesystem } from '@littlemissrobot/highfive';
+import type { ListingFilesystem } from '@/contracts/ListingFilesystem';
+import UrlIdGenerator from '@/core/UrlIdGenerator';
 import {
     defaultResolutions,
     parseHttpUrl,
@@ -11,11 +11,13 @@ import {
     readName,
     readResolutions,
     readScreenshotScript,
-    runIdPattern
-} from "./utils/projects";
-import {Project} from "./entities/Project";
-import {ProjectError} from "./errors/ProjectError";
-import {Run} from "./entities/Run";
+    runIdPattern,
+} from '@/utils/projects';
+import { Project } from '@/entities/Project';
+import { ProjectError } from '@/errors/ProjectError';
+import { Run } from '@/entities/Run';
+
+import { defaults, readScan } from '@/utils/scan';
 
 export class ProjectRepository {
 
@@ -24,6 +26,7 @@ export class ProjectRepository {
     private readonly idStorage: KeyValueStore<string>;
     private readonly filesystem: Filesystem & ListingFilesystem;
     private readonly urlIdGenerator: UrlIdGenerator;
+    private readonly concurrency: number;
 
     constructor(
         storage: KeyValueStore<Project>,
@@ -31,12 +34,14 @@ export class ProjectRepository {
         idStorage: KeyValueStore<string>,
         filesystem: Filesystem & ListingFilesystem,
         urlIdGenerator: UrlIdGenerator,
+        concurrency = 4,
     ) {
         this.storage = storage;
         this.runStorage = runStorage;
         this.idStorage = idStorage;
         this.filesystem = filesystem;
         this.urlIdGenerator = urlIdGenerator;
+        this.concurrency = concurrency;
     }
 
     public async list(): Promise<Project[]> {
@@ -60,6 +65,7 @@ export class ProjectRepository {
             urlId: stored.urlId,
             url: stored.url,
             name: stored.name,
+            scan: stored.scan ?? defaults(this.concurrency),
             resolutions: stored.resolutions?.length ? stored.resolutions : defaultResolutions(),
             extraUrls: stored.extraUrls ?? [],
             screenshotScript: stored.screenshotScript ?? '',
@@ -79,6 +85,7 @@ export class ProjectRepository {
             urlId,
             url: parsed.href,
             name: parsed.hostname,
+            scan: defaults(this.concurrency),
             resolutions: defaultResolutions(),
             extraUrls: [],
             screenshotScript: '',
@@ -104,6 +111,7 @@ export class ProjectRepository {
         const project: Project = {
             urlId,
             url: parsed.href,
+            scan: readScan(input.scan, parsed.href, defaults(this.concurrency)),
             name: input.name === undefined ? parsed.hostname : readName(input.name),
             resolutions: input.resolutions === undefined ? defaultResolutions() : readResolutions(input.resolutions),
             extraUrls: input.extraUrls === undefined ? [] : readExtraUrls(input.extraUrls),
@@ -119,20 +127,22 @@ export class ProjectRepository {
         const existing = await this.get(urlId);
 
         if (!existing) {
-            throw new ProjectError('That project could not be found.', 404);
+            throw ProjectError.notFound();
         }
 
         if (
-            patch.name === undefined
+            patch.scan === undefined
+            && patch.name === undefined
             && patch.resolutions === undefined
             && patch.extraUrls === undefined
             && patch.screenshotScript === undefined
         ) {
-            throw new ProjectError('Choose a name, resolutions, extra URLs, or a screenshot script to update.', 400);
+            throw new ProjectError('Choose project settings to update.', 400);
         }
 
         const next: Project = {
             ...existing,
+            scan: readScan(patch.scan, existing.url, existing.scan),
             name: patch.name === undefined ? existing.name : readName(patch.name),
             resolutions: patch.resolutions === undefined ? existing.resolutions : readResolutions(patch.resolutions),
             extraUrls: patch.extraUrls === undefined ? existing.extraUrls : readExtraUrls(patch.extraUrls),
@@ -148,7 +158,7 @@ export class ProjectRepository {
 
     public async delete(urlId: string): Promise<void> {
         if (!await this.storage.has(urlId)) {
-            throw new ProjectError('That project could not be found.', 404);
+            throw ProjectError.notFound();
         }
 
         const keys = await this.runStorage.keys();

@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
-import {listRuns} from "../../api";
-import {ListedRun} from "../../../../src/entities/ListedRun";
+import { listRuns } from '@/ui/api';
+import { ListedRun } from '@/entities/ListedRun';
 
 export const useListedRuns = () => {
     const query = useQuery<ListedRun[]>({

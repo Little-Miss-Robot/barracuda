@@ -1,8 +1,8 @@
 import { Button, Stack, TextInput } from '@mantine/core';
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { createProject, messageFrom } from '../api';
-import { ErrorAlert } from './Status';
+import { createProject, messageFrom } from '@/ui/api';
+import { ErrorAlert } from '@/ui/components/Status';
 
 export function CreateProjectForm() {
     const navigate = useNavigate();

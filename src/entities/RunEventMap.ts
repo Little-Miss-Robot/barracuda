@@ -1,5 +1,5 @@
-import type {ListedRun} from "./ListedRun";
-import type {Capture} from "./Capture";
+import type { ListedRun } from '@/entities/ListedRun';
+import type { Capture } from '@/entities/Capture';
 
 export type RunEventMap = {
     run: ListedRun,

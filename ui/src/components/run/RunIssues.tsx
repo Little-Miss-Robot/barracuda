@@ -1,5 +1,5 @@
 import { Anchor, List, Paper, Stack, Text, Title } from '@mantine/core';
-import type { Run } from '../../types';
+import type { Run } from '@/ui/types';
 
 export function ScrapeFailures({ run }: { run: Run }) {
     if (run.failures.length === 0) {
@@ -29,7 +29,7 @@ export function PendingUrls({ run }: { run: Run }) {
     return (
         <Stack gap="sm">
             <Title order={2}>Pending URLs</Title>
-            <Text c="dimmed">These pages were discovered after the crawl reached its page limit.</Text>
+            <Text c="dimmed">These pages were discovered beyond the configured page limit.</Text>
             <List>
                 {run.pending.map((url) => (
                     <List.Item key={url}>

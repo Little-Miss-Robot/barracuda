@@ -1,6 +1,6 @@
-import {AspectRatio} from '@mantine/core';
-import {imagePath} from '../../format';
-import type { Run } from '../../types';
+import { AspectRatio } from '@mantine/core';
+import { imagePath } from '@/ui/format';
+import type { Run } from '@/ui/types';
 
 export default function RunThumbnail({ run }: { run: Run }) {
     return (

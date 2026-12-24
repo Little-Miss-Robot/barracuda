@@ -1,5 +1,5 @@
-import {Group, Paper, Stack, Title} from "@mantine/core";
-import {ReactNode} from "react";
+import { Group, Paper, Stack, Title } from '@mantine/core';
+import { ReactNode } from 'react';
 
 type Props = {
     title: string;

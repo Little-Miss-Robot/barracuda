@@ -1,11 +1,11 @@
-import type { KeyValueStore } from './contracts/KeyValueStore';
-import {Filesystem} from "@littlemissrobot/highfive";
-import {ListingFilesystem} from "./contracts/ListingFilesystem";
+import type { KeyValueStore } from '@/contracts/KeyValueStore';
+import { Filesystem } from '@littlemissrobot/highfive';
+import { ListingFilesystem } from '@/contracts/ListingFilesystem';
 
 export class FilesystemKeyValueStore<Value = unknown> implements KeyValueStore<Value> {
 
     private readonly filesystem: Filesystem & ListingFilesystem;
-    private readonly directory: string
+    private readonly directory: string;
 
     constructor(filesystem: Filesystem & ListingFilesystem, directory: string) {
         this.filesystem = filesystem;

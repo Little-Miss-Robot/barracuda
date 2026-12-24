@@ -49,7 +49,11 @@ export class PixelImageComparator {
         const { width, height } = imageA;
         const diff = new PNG({ width, height });
         const differentPixels = pixelmatch(
-            imageA.data, imageB.data, diff.data, width, height,
+            imageA.data,
+            imageB.data,
+            diff.data,
+            width,
+            height,
             { threshold: this.threshold, includeAA: this.includeAA },
         );
 
@@ -69,7 +73,11 @@ export class PixelImageComparator {
         const overlapB = this.crop(imageB, overlapWidth, overlapHeight);
         const overlapDiff = new PNG({ width: overlapWidth, height: overlapHeight });
         let differentPixels = pixelmatch(
-            overlapA.data, overlapB.data, overlapDiff.data, overlapWidth, overlapHeight,
+            overlapA.data,
+            overlapB.data,
+            overlapDiff.data,
+            overlapWidth,
+            overlapHeight,
             { threshold: this.threshold, includeAA: this.includeAA },
         );
 
@@ -98,7 +106,7 @@ export class PixelImageComparator {
             totalPixels,
             width,
             height,
-            diffImage: PNG.sync.write(diff),
+            diffImage: differentPixels ? PNG.sync.write(diff) : new Uint8Array(),
         };
     }
 

@@ -1,3 +1,7 @@
+export type { Run } from '@/entities/Run';
+export type { Project } from '@/entities/Project';
+export type { ListedRun } from '@/entities/ListedRun';
+
 export type RunStatus = 'queued' | 'running' | 'complete' | 'failed';
 
 export type Capture = {
@@ -29,36 +33,4 @@ export type PageComparison = {
     score?: number;
     differentPixels?: number;
     message?: string;
-};
-
-export type Run = {
-    id: string;
-    url: string;
-    urlId: string;
-    urlIds: string[];
-    urls: string[];
-    resolutions?: Resolution[];
-    failures: { url: string; message: string }[];
-    pending: string[];
-    captures?: Capture[];
-    activity?: RunActivity;
-    status: RunStatus;
-    error?: string;
-    createdAt: string;
-    baselineRunId?: string;
-    comparisons: PageComparison[];
-};
-
-export type Project = {
-    urlId: string;
-    url: string;
-    name: string;
-    resolutions: Resolution[];
-    extraUrls: string[];
-    screenshotScript: string;
-};
-
-export type ListedRun = {
-    run: Run;
-    approved: boolean;
 };

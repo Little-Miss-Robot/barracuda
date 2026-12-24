@@ -1,14 +1,14 @@
-import {ActionIcon, Button, Group, Stack, Title} from '@mantine/core';
-import {Link, useNavigate, useParams} from 'react-router-dom';
-import { createRun } from '../api';
-import { RunsTable } from '../components/entities/RunsTable';
-import { ProjectHeader } from '../components/project/ProjectHeader';
-import {useWindowTitle} from "../hooks/useWindowTitle";
-import Module from "../components/Module";
-import {useProject} from "../hooks/queries/useProject";
-import {useListedRuns} from "../hooks/queries/useListedRuns";
-import {LoadingState} from "../components/Status";
-import {GearIcon} from "@phosphor-icons/react";
+import { ActionIcon, Button, Group, Stack, Title } from '@mantine/core';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { createRun } from '@/ui/api';
+import { RunsTable } from '@/ui/components/entities/RunsTable';
+import { ProjectHeader } from '@/ui/components/project/ProjectHeader';
+import { useWindowTitle } from '@/ui/hooks/useWindowTitle';
+import Module from '@/ui/components/Module';
+import { useProject } from '@/ui/hooks/queries/useProject';
+import { useListedRuns } from '@/ui/hooks/queries/useListedRuns';
+import { LoadingState } from '@/ui/components/Status';
+import { GearIcon } from '@phosphor-icons/react';
 
 export function ProjectPage() {
     const { urlId = '' } = useParams();
@@ -35,16 +35,16 @@ export function ProjectPage() {
             title={project?.name ?? ''}
             crumbs={[
                 {
-                    label: "Dashboard",
-                    to: "/"
+                    label: 'Dashboard',
+                    to: '/',
                 },
                 {
-                    label: "Projects",
-                    to: "/projects"
+                    label: 'Projects',
+                    to: '/projects',
                 },
                 {
                     label: project?.name || '',
-                }
+                },
             ]}
             actions={(
                 <Group gap="sm">

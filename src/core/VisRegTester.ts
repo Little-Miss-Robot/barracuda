@@ -1,17 +1,16 @@
-import type {EventBus, Filesystem, IdGenerator} from '@littlemissrobot/highfive';
-import Screenshotter from "./Screenshotter";
-import {UrlScraper} from "./UrlScraper";
-import {KeyValueStore} from "./contracts/KeyValueStore";
-import {ListingFilesystem} from "./contracts/ListingFilesystem";
-import UrlIdGenerator from "./UrlIdGenerator";
-import {RunComparer} from "./RunComparer";
-import {mergeUrls, resolutionsOf} from "./utils/projects";
-import {Run} from "./entities/Run";
-import {ListedRun} from "./entities/ListedRun";
-import {ProjectRepository} from "./ProjectRepository";
-import {Capture} from "./entities/Capture";
-import {RunEventMap} from "./entities/RunEventMap";
-import {RunError} from "./errors/RunError";
+import type { EventBus, Filesystem, IdGenerator } from '@littlemissrobot/highfive';
+import Screenshotter from '@/core/Screenshotter';
+import { UrlScraper } from '@/core/UrlScraper';
+import { KeyValueStore } from '@/contracts/KeyValueStore';
+import { ListingFilesystem } from '@/contracts/ListingFilesystem';
+import UrlIdGenerator from '@/core/UrlIdGenerator';
+import { RunComparer } from '@/core/RunComparer';
+import { resolutionsOf } from '@/utils/projects';
+import { Run } from '@/entities/Run';
+import { ListedRun } from '@/entities/ListedRun';
+import { ProjectRepository } from '@/core/ProjectRepository';
+import { RunEventMap } from '@/entities/RunEventMap';
+import { RunError } from '@/errors/RunError';
 
 export class VisRegTester {
     private idGenerator: IdGenerator;
@@ -85,21 +84,28 @@ export class VisRegTester {
         const existing = await this.readRun(runId);
 
         if (!existing) {
-            throw new Error('That run could not be found.');
+            throw RunError.notFound();
         }
 
         try {
+            const started = performance.now();
             await this.save(existing, { status: 'running', activity: { step: 'scraping' } });
 
             const project = await this.projects.ensure(existing.url);
             const resolutions = resolutionsOf(project.resolutions);
-            const result = await this.urlScraper.scrape(existing.url);
-            const urls = mergeUrls(result.urls, project.extraUrls);
-            const urlIds = urls.map((url) => this.urlIdGenerator.generate(url));
+            const baselineId = await this.idStorage.get(`${existing.urlId}_current`);
+            const baseline = baselineId ? await this.readRun(baselineId) : undefined;
+            const result = await this.urlScraper.discover(existing.url, project.scan, project.extraUrls, baseline?.urls);
+            const urls = result.urls;
+            if (!urls.length) throw new Error('No matching pages found. Check the URL selection and filters.');
+            const urlIds = this.urlIdGenerator.forPages(urls, baseline);
+            const discovered = performance.now();
             const total = urls.length * resolutions.length;
 
-            await this.save(existing, {
+            let progress = await this.save(existing, {
                 status: 'running',
+                captures: [],
+                mode: project.scan.mode,
                 urlIds,
                 urls,
                 resolutions,
@@ -113,8 +119,22 @@ export class VisRegTester {
                 runId,
                 resolutions,
                 project.screenshotScript,
-                (capture) => this.recordCapture(existing, capture, total),
+                async capture => {
+                    const captures = [...(progress.captures ?? []), capture];
+                    progress = await this.persist({
+                        ...progress,
+                        captures,
+                        activity: { step: 'capturing', done: captures.length, total },
+                    });
+                    this.events.emit('screenshot', capture);
+                },
+                project.scan,
+                urlIds,
             );
+            const captured = performance.now();
+            if (!progress.captures?.some(capture => capture.status === 'captured')) {
+                throw new Error(progress.captures?.[0]?.message || 'All screenshots failed.');
+            }
             await this.save(existing, { activity: { step: 'comparing' } });
             await this.idStorage.set(`${existing.urlId}_last`, runId);
 
@@ -122,7 +142,7 @@ export class VisRegTester {
                 await this.idStorage.set(`${existing.urlId}_current`, runId);
             }
 
-            const approvedRunId = await this.idStorage.get(`${existing.urlId}_current`);
+            const approvedRunId = baselineId ?? await this.idStorage.get(`${existing.urlId}_current`);
 
             if (!approvedRunId) {
                 throw new Error('No approved run was found');
@@ -132,6 +152,12 @@ export class VisRegTester {
 
             return this.save(existing, {
                 status: 'complete',
+                timings: {
+                    discoveryMs: Math.round(discovered - started),
+                    captureMs: Math.round(captured - discovered),
+                    comparisonMs: Math.round(performance.now() - captured),
+                    totalMs: Math.round(performance.now() - started),
+                },
                 urlIds,
                 urls,
                 resolutions,
@@ -146,6 +172,8 @@ export class VisRegTester {
             const message = error instanceof Error ? error.message : String(error);
 
             try {
+                const started = performance.now();
+
                 await this.save(existing, { status: 'failed', error: message, activity: undefined });
             } catch (saveError) {
                 console.error(saveError);
@@ -184,8 +212,7 @@ export class VisRegTester {
             run.urlIds.length > 0 &&
             run.status === 'complete'
         ) {
-            const baselineRunId = run.baselineRunId
-                ?? await this.idStorage.get(`${run.urlId}_current`);
+            const baselineRunId = run.baselineRunId ?? await this.idStorage.get(`${run.urlId}_current`);
 
             if (baselineRunId && await this.runStorage.has(baselineRunId)) {
                 const comparisons = await this.runComparer.compare(baselineRunId, run.id);
@@ -203,11 +230,11 @@ export class VisRegTester {
         const run = await this.readRun(runId);
 
         if (!run) {
-            throw new Error('That run could not be found.');
+            throw RunError.notFound();
         }
 
         if (run.status !== 'complete') {
-            throw new Error('Only a completed run can be approved.');
+            throw new RunError('Only a completed run can be approved.', 409);
         }
 
         await this.idStorage.set(`${run.urlId}_current`, run.id);
@@ -217,7 +244,7 @@ export class VisRegTester {
         const run = await this.readRun(runId);
 
         if (!run) {
-            throw new RunError('That run could not be found.', 404);
+            throw RunError.notFound();
         }
 
         if (await this.isApproved(run)) {
@@ -260,11 +287,11 @@ export class VisRegTester {
         try {
             parsed = new URL(value);
         } catch {
-            throw new Error('Enter a valid HTTP or HTTPS URL.');
+            throw new RunError('Enter a valid HTTP or HTTPS URL.', 400);
         }
 
         if (!['http:', 'https:'].includes(parsed.protocol)) {
-            throw new Error('Enter a valid HTTP or HTTPS URL.');
+            throw new RunError('Enter a valid HTTP or HTTPS URL.', 400);
         }
 
         parsed.hash = '';
@@ -285,6 +312,8 @@ export class VisRegTester {
 
         return {
             id: stored.id,
+            timings: stored.timings,
+            mode: stored.mode,
             url: stored.url ?? stored.urls?.[0] ?? stored.urlId,
             urlId: stored.urlId,
             urlIds: stored.urlIds ?? [],
@@ -302,25 +331,17 @@ export class VisRegTester {
         };
     }
 
-    private async recordCapture(run: Run, capture: Capture, total: number): Promise<void> {
-        const latest = await this.readRun(run.id);
-        const captures = [...(latest?.captures ?? []), capture];
-
-        await this.save(run, {
-            captures,
-            activity: { step: 'capturing', done: captures.length, total },
-        });
-        this.events.emit('screenshot', capture);
-    }
-
     private async save(base: Run, patch: Partial<Run>): Promise<Run> {
         const latest = await this.readRun(base.id);
-        const next: Run = { ...(latest ?? base), ...patch };
-        await this.runStorage.set(base.id, next);
+        return this.persist({ ...(latest ?? base), ...patch });
+    }
+
+    private async persist(next: Run): Promise<Run> {
+        await this.runStorage.set(next.id, next);
 
         this.events.emit('run', {
             run: next,
-            approved: await this.isApproved(next)
+            approved: await this.isApproved(next),
         });
 
         return next;

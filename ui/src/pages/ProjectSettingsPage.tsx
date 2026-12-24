@@ -1,11 +1,11 @@
 import { Anchor } from '@mantine/core';
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { ApiError, deleteProject, getProject, messageFrom, updateProject } from '../api';
-import { ProjectSettingsForm, type ProjectSettingsInput } from '../components/ProjectSettingsForm';
-import { ErrorAlert, LoadingState, MissingResource } from '../components/Status';
-import type { Project } from '../types';
-import Module from "../components/Module";
+import { ApiError, deleteProject, getProject, messageFrom, updateProject } from '@/ui/api';
+import { ProjectSettingsForm, type ProjectSettingsInput } from '@/ui/components/ProjectSettingsForm';
+import { ErrorAlert, LoadingState, MissingResource } from '@/ui/components/Status';
+import type { Project } from '@/ui/types';
+import Module from '@/ui/components/Module';
 
 export function ProjectSettingsPage() {
     const { urlId = '' } = useParams();

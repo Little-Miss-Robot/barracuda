@@ -5,7 +5,7 @@ for that site. Review the diffs in a local web UI, then approve a run when it sh
 
 ## Requirements
 
-- Node.js and npm
+- Node.js 24 and npm
 - Chromium for Playwright
 
 Install dependencies and the browser:
@@ -18,46 +18,36 @@ cd ui && npm install
 
 Captured runs are written to `storage/`, which is gitignored.
 
-## Run the server
+## Run locally
 
-```sh
-npm run serve
-```
+Run `npm run dev` from the repository root and open http://localhost:4311.
+The UI proxies API and image requests to http://localhost:4310.
 
-The React UI uses the server API. In another terminal, from the repository root:
+You can also run `npm run serve` and `npm run ui` in separate terminals.
 
-```sh
-npm run ui
-```
+Copy `.env.example` to `.env` in the repository root to override defaults. Restart both services after changes.
 
-Open http://localhost:5173. The dev server proxies `/api` and screenshot requests to the Express server, so `npm run serve` has to be running first.
-
-From the home page, enter an `http` or `https` URL and start a run. The run page refreshes until the crawl and screenshots 
-finish. A run can take several minutes because each page is loaded in a headless browser.
-
-On a finished run you can:
-
-- Compare each page side by side, or as an overlay with a slider.
-- Read the difference percentage, the changed-pixel count, and the red diff image.
-- See pages that failed during the crawl, and pages that were discovered after the page limit.
-- Approve the run. That run becomes the baseline for later runs of the same starting URL.
-
-The first completed run of a site is approved automatically, so its diff compares the run with itself. Later runs compare against the approved baseline. Approving another run replaces that baseline. Older runs keep the comparison they had when they finished.
-
-`npm start` runs one crawl from the command line. The starting URL is hardcoded in `src/index.ts`. `npm run dev` restarts that command when the source changes.
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| BARRACUDA_API_PORT | 4310 | Express port. Also accepts PORT as a fallback |
+| BARRACUDA_UI_PORT | 4311 | Vite port. Fails if occupied |
+| BARRACUDA_STORAGE_PATH | ./storage | Data directory, relative to the repository or absolute |
+| BARRACUDA_CONCURRENCY | 4 | Default parallel pages per run, from 1 to 16. Saved project settings take precedence |
 
 ## What a run does
 
-1. Crawl internal links on the same origin, starting from the URL you entered. Fragments are ignored. The crawl stops after 100 pages (`maxPages` in `src/container.ts`). Further links are stored as pending and are not screenshotted.
-2. Screenshot every crawled page.
-3. Compare those screenshots with the baseline and write a diff image per page.
+1. Select the URLs using the project settings.
+2. Capture each resolution in turn, with up to `concurrency` pages in parallel. Set 1 for sites that need sequential visits.
+3. Compare against the approved baseline and record discovery, capture, comparison and total times in milliseconds.
 
-Each page is opened at 1440×900 in headless Chromium, with a 30 second navigation timeout. Before the screenshot, 
-Barracuda waits for the document load event and for web fonts, scrolls the page so lazy-loaded images can start loading, 
-then waits for those images to decode. CSS animations are disabled. The screenshot is the full page, not just the viewport.
+The default viewport is 1440×900. Chromium waits for load and web fonts. With `fullPage` enabled (default),
+it scrolls to trigger lazy loading and waits for images to decode. The screenshot script runs before
+the optional `delayMs` (0–60,000). CSS animations are disabled during capture. Navigation uses
+`timeoutMs` (default 30,000, range 1–300,000).
 
-A page that fails to load is listed under scrape failures and is still included in the crawl result. A page that 
-fails during the screenshot is logged and skipped; the comparison then reports that a screenshot is missing.
+The first completed run becomes the baseline. Approve a later run to replace it.
+A run with no matching pages or no successful screenshots fails. Missing screenshots are reported as errors.
+Identical PNGs bypass pixel comparison. Only changed pages get diff files.
 
 ## How differences are measured
 
@@ -70,15 +60,15 @@ The score is the changed pixels divided by the pixels that exist in either image
 
 ## Where files are stored
 
-Everything lives under `storage/`:
+By default, everything lives under `storage/`:
 
 | Path | Contents |
 | --- | --- |
 | `run-data/<run-id>.json` | Run record: URL, status, failures, pending URLs, and comparison scores |
 | `ids/<site-id>_current.json` | Run id of the approved baseline for that starting URL |
 | `ids/<site-id>_last.json` | Run id of the most recent run for that starting URL |
-| `runs/run-<run-id>/<page-id>.png` | Full-page screenshot |
-| `diffs/<run-id>/diff-<page-id>.png` | Diff image for that page |
+| `runs/run-<run-id>/<page-id>-<width>x<height>.png` | Full-page screenshot |
+| `diffs/<run-id>/diff-<page-id>-<width>x<height>.png` | Diff image for that page |
 
 The site id and page id are slugs derived from the URL hostname, port, path, and query string.
 
@@ -90,15 +80,17 @@ The app is TypeScript, executed directly with `tsx`. There is no compile step.
 
 | Path | Role |
 | --- | --- |
-| `src/index.ts` | Command-line entry |
+| `dev.js` | Local API and UI launcher |
 | `src/server.ts` | HTTP server entry |
-| `src/http/` | Express routes and HTML |
-| `public/` | CSS and the small script for the diff view |
-| `src/container.ts` | Wiring, including the page limit |
-| `src/VisRegTester.ts` | Creates a run, crawls, screenshots, compares, and approves baselines |
-| `src/UrlScraper.ts` | Same-origin crawl |
-| `src/Screenshotter.ts` | Playwright screenshots |
-| `src/RunComparer.ts` | Pairs pages and writes diff images |
-| `src/PixelImageComparator.ts` | Pixel comparison |
+| `src/http/` | Application, API router, middleware and request validation |
+| `src/controllers/` | Resource routers, HTTP inputs and responses |
+| `src/services/` | Project, run and screenshot operations independent of Express |
+| `ui/` | React frontend |
+| `src/container.ts` | Dependency injection |
+| `src/core/VisRegTester.ts` | Creates a run, crawls, screenshots, compares, and approves baselines |
+| `src/core/UrlScraper.ts` | URL discovery |
+| `src/core/Screenshotter.ts` | Playwright screenshots |
+| `src/core/RunComparer.ts` | Pairs pages and writes diff images |
+| `src/core/PixelImageComparator.ts` | Pixel comparison |
 
 The UI is not authenticated. It is meant to run on your machine.

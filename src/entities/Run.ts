@@ -1,10 +1,13 @@
-import type {Capture} from "./Capture";
-import type {PageComparison} from "./PageComparison";
-import type {Resolution} from "./Resolution";
-import type {RunActivity} from "./RunActivity";
-import type {RunStatus} from "./RunStatus";
+import type { Capture } from '@/entities/Capture';
+import type { PageComparison } from '@/entities/PageComparison';
+import type { Resolution } from '@/entities/Resolution';
+import type { RunActivity } from '@/entities/RunActivity';
+import type { RunStatus } from '@/entities/RunStatus';
+import { ScanSettings, Timings } from '@/entities/Scan';
 
 export type Run = {
+    timings?: Timings;
+    mode?: ScanSettings['mode'];
     id: string;
     url: string;
     urlId: string;

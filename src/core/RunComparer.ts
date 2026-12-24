@@ -1,11 +1,11 @@
-import {Filesystem, Logger} from "@littlemissrobot/highfive";
-import {KeyValueStore} from "./contracts/KeyValueStore";
-import {PixelImageComparator} from "./PixelImageComparator";
-import {resolutionsOf} from "./utils/projects";
-import {diffPath, screenshotCandidates} from "./utils/screenshots";
-import {Run} from "./entities/Run";
-import {Shot} from "./entities/Shot";
-import {PageComparison} from "./entities/PageComparison";
+import { Filesystem, Logger } from '@littlemissrobot/highfive';
+import { KeyValueStore } from '@/contracts/KeyValueStore';
+import { PixelImageComparator } from '@/core/PixelImageComparator';
+import { resolutionsOf } from '@/utils/projects';
+import { diffPath, screenshotCandidates } from '@/utils/screenshots';
+import { Run } from '@/entities/Run';
+import { Shot } from '@/entities/Shot';
+import { PageComparison } from '@/entities/PageComparison';
 
 export class RunComparer {
 
@@ -18,7 +18,7 @@ export class RunComparer {
         filesystem: Filesystem,
         runStorage: KeyValueStore<Run>,
         imageComparer: PixelImageComparator,
-        logger: Logger
+        logger: Logger,
     ) {
         this.filesystem = filesystem;
         this.runStorage = runStorage;
@@ -28,7 +28,7 @@ export class RunComparer {
 
     public async compare(runAId: string, runBId: string): Promise<PageComparison[]> {
 
-        this.logger.info(`Start comparing runs ${runAId} vs $${runBId}`);
+        this.logger.info(`Start comparing runs ${runAId} vs ${runBId}`);
 
         const runA = await this.runStorage.get(runAId);
         const runB = await this.runStorage.get(runBId);
@@ -42,6 +42,11 @@ export class RunComparer {
         const results: PageComparison[] = [];
 
         for (const [key, shot] of shotsB) {
+            if (!shotsA.has(key) && !await this.findScreenshot(runBId, shot)) {
+                results.push({ ...shot, status: 'error', message: 'The new screenshot is missing.' });
+                continue;
+            }
+
             if (!shotsA.has(key)) {
                 results.push({
                     urlId: shot.urlId,
@@ -78,7 +83,7 @@ export class RunComparer {
         this.logger.info(`Start comparing page ${shot.url}`);
 
         const beforePath = await this.findScreenshot(runAId, shot);
-        const afterPath = await this.findScreenshot(runBId, shot);
+        const afterPath = runAId === runBId ? beforePath : await this.findScreenshot(runBId, shot);
 
         if (!beforePath || !afterPath) {
             return {
@@ -90,13 +95,32 @@ export class RunComparer {
             };
         }
 
+        const unchanged: PageComparison = {
+            ...shot,
+            status: 'unchanged',
+            score: 0,
+            differentPixels: 0,
+        };
+
+        if (beforePath === afterPath) {
+            return unchanged;
+        }
+
         try {
             const [before, after] = await Promise.all([
                 this.filesystem.read(beforePath),
                 this.filesystem.read(afterPath),
             ]);
 
+            if (Buffer.compare(before, after) === 0) {
+                return unchanged;
+            }
+
             const result = this.imageComparer.compare(before, after);
+
+            if (result.differentPixels === 0) {
+                return unchanged;
+            }
 
             this.logger.info(`Difference: ${result.score.toFixed(2)}%, changed pixels: ${result.differentPixels}`);
 
@@ -106,7 +130,7 @@ export class RunComparer {
                 urlId: shot.urlId,
                 url: shot.url,
                 resolution: shot.resolution,
-                status: result.differentPixels === 0 ? 'unchanged' : 'changed',
+                status: 'changed',
                 score: result.score,
                 differentPixels: result.differentPixels,
             };

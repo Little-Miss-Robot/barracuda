@@ -1,7 +1,7 @@
-import { access, mkdir, readFile, readdir, rename, rm, unlink, writeFile } from 'node:fs/promises';
+import { access, appendFile, mkdir, readFile, readdir, rename, rm, unlink, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import type { Filesystem } from '@littlemissrobot/highfive';
-import {ListingFilesystem} from "./contracts/ListingFilesystem";
+import { ListingFilesystem } from '@/contracts/ListingFilesystem';
 
 export class LocalFilesystem implements Filesystem, ListingFilesystem {
 
@@ -9,6 +9,12 @@ export class LocalFilesystem implements Filesystem, ListingFilesystem {
 
     constructor(root: string = '') {
         this.root = root;
+    }
+
+    public async append(path: string, text: string): Promise<void> {
+        const target = `${this.root}/${path}`;
+        await mkdir(dirname(target), { recursive: true });
+        await appendFile(target, text);
     }
 
     public async read(path: string): Promise<Uint8Array> {

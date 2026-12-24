@@ -1,6 +1,6 @@
 import { Anchor, Image, List, Paper, Progress, Stack, Text, Title } from '@mantine/core';
-import { formatResolution, imagePath, isActive } from '../../format';
-import type { Capture, Run } from '../../types';
+import { formatResolution, imagePath, isActive } from '@/ui/format';
+import type { Capture, Run } from '@/ui/types';
 
 export function RunProgress({ run, latest }: { run: Run; latest: Capture | null }) {
     const captures = run.captures ?? [];

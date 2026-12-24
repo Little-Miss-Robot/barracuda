@@ -1,5 +1,5 @@
-import {useWindowTitle} from "../hooks/useWindowTitle";
-import Module from "../components/Module";
+import { useWindowTitle } from '@/ui/hooks/useWindowTitle';
+import Module from '@/ui/components/Module';
 
 export function NotFoundPage() {
 
