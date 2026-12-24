@@ -4,6 +4,7 @@ import type { BrowserManager } from '@/core/BrowserManager';
 import type { Capture } from '@/entities/Capture';
 import type { Resolution } from '@/entities/Resolution';
 import type { ScanSettings } from '@/entities/Scan';
+import type { Run } from '@/entities/Run';
 import type { Shot } from '@/entities/Shot';
 import { screenshotPath } from '@/utils/screenshots';
 
@@ -14,6 +15,7 @@ export interface ScreenshotRequest {
     resolutions: Resolution[];
     screenshotScript: string;
     scan: ScanSettings;
+    retry?: Run;
     onCapture: (capture: Capture) => Promise<void>;
 }
 
@@ -26,21 +28,41 @@ export default class Screenshotter {
 
     public async start(request: ScreenshotRequest): Promise<void> {
         this.logger.info('Starting headless browser for screenshotting');
+        const reuse = request.retry ? this.reuseCaptures(request.retry, request.runId) : undefined;
         await this.browsers.withBrowser(async browser => {
             for (const resolution of request.resolutions) {
                 await this.browsers.withContext(
                     browser,
                     { viewport: resolution, deviceScaleFactor: 1 },
-                    context => this.captureResolution(context, resolution, request),
+                    context => this.captureResolution(context, resolution, request, reuse),
                 );
             }
         });
+    }
+
+    private reuseCaptures(source: Run, target: string) {
+        const failed = new Set(source.failures.map(item => item.url));
+        const successful = source.captures?.filter(item => item.status === 'captured' && !failed.has(item.url));
+        const available = new Set(successful?.map(item => screenshotPath(source.id, item.urlId, item.resolution)));
+
+        return async (urlId: string, resolution: Resolution) => {
+            const path = screenshotPath(source.id, urlId, resolution);
+
+            if (!available.has(path) || !await this.filesystem.exists(path)) {
+                return false;
+            }
+
+            await this.filesystem.write(screenshotPath(target, urlId, resolution), await this.filesystem.read(path));
+
+            return true;
+        };
     }
 
     private async captureResolution(
         context: BrowserContext,
         resolution: Resolution,
         request: ScreenshotRequest,
+        reuse?: (urlId: string, resolution: Resolution) => Promise<boolean>,
     ): Promise<void> {
         const { urls, urlIds, scan, onCapture } = request;
         let next = 0;
@@ -50,7 +72,9 @@ export default class Screenshotter {
             while (next < urls.length) {
                 const index = next++;
                 const shot = { url: urls[index], urlId: urlIds[index], resolution };
-                const capture = await this.capture(context, shot, request);
+                const capture: Capture = await reuse?.(shot.urlId, resolution)
+                    ? { ...shot, status: 'captured' }
+                    : await this.capture(context, shot, request);
                 // Serialize updates to the shared run record as workers finish.
                 writes = writes.then(() => onCapture(capture));
                 await writes;

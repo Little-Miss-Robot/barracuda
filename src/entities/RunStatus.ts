@@ -1,1 +1,1 @@
-export type RunStatus = 'queued' | 'running' | 'complete' | 'failed';
+export type RunStatus = 'queued' | 'running' | 'complete' | 'failed' | 'cancelled';

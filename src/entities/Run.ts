@@ -7,6 +7,7 @@ import type { RunStatus } from '@/entities/RunStatus';
 import { ScanSettings, Timings } from '@/entities/Scan';
 
 export type Run = {
+    retryOf?: string;
     timings?: Timings;
     mode?: ScanSettings['mode'];
     id: string;

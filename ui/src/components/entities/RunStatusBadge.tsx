@@ -7,6 +7,7 @@ const colorMap: Record<RunStatus, string> = {
     running: 'yellow',
     complete: 'green',
     failed: 'red',
+    cancelled: 'gray',
 };
 
 export function RunStatusBadge({ run }: { run: Run }) {

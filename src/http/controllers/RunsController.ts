@@ -29,6 +29,8 @@ export class RunsController {
         this.router.get('/', this.list);
         this.router.post('/', this.create);
         this.router.get('/:runId', this.get);
+        this.router.post('/:runId/cancel', this.cancel);
+        this.router.post('/:runId/retry', this.retry);
         this.router.post('/:runId/approve', this.approve);
         this.router.delete('/:runId', this.delete);
     }
@@ -39,7 +41,7 @@ export class RunsController {
      * @param response
      * @returns {Promise<void>}
      */
-    private list = async (_request: Request, response: Response) => {
+    private list = async (_request: Request, response: Response): Promise<void> => {
         response.json(await this.runs.list());
     };
 
@@ -49,7 +51,7 @@ export class RunsController {
      * @param response
      * @returns {Promise<void>}
      */
-    private create = async (request: Request, response: Response) => {
+    private create = async (request: Request, response: Response): Promise<void> => {
         const { url } = createRunBody.parse(request.body);
         const details = await this.runs.create(url);
         
@@ -62,8 +64,29 @@ export class RunsController {
      * @param response
      * @returns {Promise<void>}
      */
-    private get = async (request: RunRequest, response: Response) => {
+    private get = async (request: RunRequest, response: Response): Promise<void> => {
         response.json(await this.runs.get(request.params.runId));
+    };
+
+    /**
+     * Cancel an active run.
+     * @param request
+     * @param response
+     * @returns {Promise<void>}
+     */
+    private cancel = async (request: RunRequest, response: Response): Promise<void> => {
+        response.json(await this.runs.cancel(request.params.runId));
+    };
+
+    /**
+     * Queue a retry without modifying the original run.
+     * @param request
+     * @param response
+     * @returns {Promise<void>}
+     */
+    private retry = async (request: RunRequest, response: Response): Promise<void> => {
+        const details = await this.runs.retry(request.params.runId);
+        response.status(202).json(details);
     };
 
     /**
@@ -72,7 +95,7 @@ export class RunsController {
      * @param response
      * @returns {Promise<void>}
      */
-    private approve = async (request: RunRequest, response: Response) => {
+    private approve = async (request: RunRequest, response: Response): Promise<void> => {
         response.json(await this.runs.approve(request.params.runId));
     };
 
@@ -82,7 +105,7 @@ export class RunsController {
      * @param response
      * @returns {Promise<void>}
      */
-    private delete = async (request: RunRequest, response: Response) => {
+    private delete = async (request: RunRequest, response: Response): Promise<void> => {
         await this.runs.delete(request.params.runId);
         
         response.status(204).end();

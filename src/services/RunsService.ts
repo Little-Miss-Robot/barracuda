@@ -42,6 +42,32 @@ export class RunsService {
     }
 
     /**
+     * Stop a queued or running scan and wait for browser cleanup.
+     * @param runId
+     * @returns {Promise<ListedRun>}
+     */
+    public async cancel(runId: string): Promise<ListedRun> {
+        await this.tester.cancel(runId);
+        return this.get(runId);
+    }
+
+    /**
+     * Preserve successful captures and retry failed pages in a separate run.
+     * @param runId
+     * @returns {Promise<ListedRun>}
+     */
+    public async retry(runId: string): Promise<ListedRun> {
+        const { run: source } = await this.get(runId);
+        if (!['complete', 'failed'].includes(source.status)
+            || (!source.failures.length && !source.captures?.some(item => item.status === 'failed'))) {
+            throw new RunError('No failed pages to retry.', 409);
+        }
+        const run = await this.tester.createRun(source.url);
+        void this.tester.execute(run.id, source).catch(error => console.error(error));
+        return { run, approved: false };
+    }
+
+    /**
      * Set a completed run as the project baseline and return its updated details.
      * @param runId
      * @returns {Promise<ListedRun>}

@@ -1,8 +1,8 @@
 import type { ServiceProvider } from '@littlemissrobot/highfive';
 import type { ServicesDependencies } from '@/dependencies/services';
-import { ProjectsController } from '@/controllers/ProjectsController';
-import { RunsController } from '@/controllers/RunsController';
-import { ScreenshotsController } from '@/controllers/ScreenshotsController';
+import { ProjectsController } from '@/http/controllers/ProjectsController';
+import { RunsController } from '@/http/controllers/RunsController';
+import { ScreenshotsController } from '@/http/controllers/ScreenshotsController';
 
 export type ControllersDependencies = {
     projectsController: () => ProjectsController;
