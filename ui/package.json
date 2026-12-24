@@ -9,6 +9,9 @@
     "preview": "npm run vite -- preview --configLoader native"
   },
   "dependencies": {
+    "@codemirror/lang-javascript": "^6.2.5",
+    "@codemirror/language": "^6.13.1",
+    "@codemirror/view": "^6.44.5",
     "@mantine/carousel": "^9.7.2",
     "@mantine/charts": "^9.7.2",
     "@mantine/code-highlight": "^9.7.2",
@@ -29,6 +32,7 @@
     "@tiptap/pm": "^3.32.0",
     "@tiptap/react": "^3.32.0",
     "@tiptap/starter-kit": "^3.32.0",
+    "@uiw/react-codemirror": "^4.25.15",
     "dayjs": "^1.11.23",
     "embla-carousel": "^8.6.0",
     "embla-carousel-react": "^8.6.0",

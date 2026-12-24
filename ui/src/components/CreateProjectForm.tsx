@@ -42,6 +42,7 @@ export function CreateProjectForm() {
                         value={url}
                         onChange={(event) => setUrl(event.currentTarget.value)}
                     />
+
                     <TextInput
                         label="Name"
                         placeholder="Name"
@@ -49,9 +50,11 @@ export function CreateProjectForm() {
                         onChange={(event) => setName(event.currentTarget.value)}
                     />
                 </Stack>
+
                 <Button type="submit" loading={submitting}>
                     Add project
                 </Button>
+
                 <ErrorAlert message={error} />
             </Stack>
         </form>

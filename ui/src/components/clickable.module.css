@@ -1,0 +1,52 @@
+.card {
+    position: relative;
+    isolation: isolate;
+
+    transition: border-color 150ms ease;
+}
+
+.card:hover,
+.card:focus-within {
+    border-color: var(--mantine-primary-color-5);
+}
+
+.link {
+    display: block;
+    overflow: hidden;
+
+    color: inherit;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.link::after {
+    content: "";
+
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+
+    border-radius: var(--mantine-radius-md);
+}
+
+.link:focus-visible {
+    outline: none;
+}
+
+.link:focus-visible::after {
+    outline: 0.125rem solid var(--mantine-primary-color-5);
+    outline-offset: -0.125rem;
+}
+
+.action {
+    position: relative;
+    z-index: 2;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .card {
+        transition: none;
+    }
+}

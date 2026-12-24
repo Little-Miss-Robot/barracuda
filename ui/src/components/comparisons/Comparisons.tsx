@@ -1,90 +1,180 @@
-import { Chip, Group, SegmentedControl, Stack, Text, Title } from '@mantine/core';
-import { useState } from 'react';
-import { comparisonSummary, label, sortComparisons } from '@/ui/format';
-import type { ComparisonStatus, Run } from '@/ui/types';
+import { Button, Group, NumberInput, Slider, Stack, Text, Title } from '@mantine/core';
+import { MonitorIcon, SortAscendingIcon } from '@phosphor-icons/react';
+import { useSearchParams } from 'react-router-dom';
+import { label } from '@/ui/format';
+import type { Run } from '@/ui/types';
 import { ComparisonCard } from '@/ui/components/comparisons/ComparisonCard';
+import { reviewList, sizeOf, threshold } from '@/ui/components/comparisons/review';
 import RunChart from '@/ui/components/entities/RunChart';
-
-type ViewMode = 'side' | 'overlay';
-type ComparisonFilter = 'all' | ComparisonStatus;
-
-const filters: ComparisonFilter[] = ['all', 'changed', 'added', 'removed', 'unchanged', 'error'];
+import { FilterBar, FilterSelect } from '@/ui/components/FilterBar';
 
 export function Comparisons({ run }: { run: Run }) {
-    const [mode, setMode] = useState<ViewMode>('side');
-    const [filter, setFilter] = useState<ComparisonFilter>('all');
+    const [params, setParams] = useSearchParams();
+    function set(key: string, value: string) {
+        const next = new URLSearchParams(params);
 
-    if (run.comparisons.length === 0) {
-        if (run.status === 'complete') {
-            return (
-                <Stack gap="sm">
-                    <Title order={2}>Diffs</Title>
-                    <Text c="dimmed">No pages were captured.</Text>
-                </Stack>
-            );
+        if (value) {
+            next.set(key, value);
+        } else {
+            next.delete(key);
         }
 
-        return null;
+        setParams(next, { replace: true, preventScrollReset: true });
+    }
+    const items = run.comparisons;
+
+    if (!items.length) {
+        return <Text c="dimmed">No comparisons available for this run.</Text>;
     }
 
-    const ordered = sortComparisons(run.comparisons);
-    const visible = filter === 'all' ? ordered : ordered.filter((comparison) => comparison.status === filter);
-    const counts = new Map<ComparisonFilter, number>([['all', ordered.length]]);
-
-    for (const comparison of ordered) {
-        counts.set(comparison.status, (counts.get(comparison.status) ?? 0) + 1);
-    }
+    const visible = reviewList(run, params);
+    const min = threshold(params);
+    const sizes = [...new Set(items.map(sizeOf))];
+    const statuses = ['all', 'changed', 'added', 'removed', 'unchanged', 'error'] as const;
 
     return (
         <Stack gap="md">
-            <Title order={2}>Diffs</Title>
-            <RunChart run={run} size={32} />
-            <Group justify="space-between" align="center">
-                <Chip.Group value={filter} onChange={(value) => setFilter(value as ComparisonFilter)}>
-                    <Group gap="xs" aria-label="Filter pages">
-                        {filters.map((status) => {
-                            const count = counts.get(status) ?? 0;
+            <Group justify="space-between">
+                <Title order={3}>Review screenshots</Title>
 
-                            return (
-                                <Chip
-                                    key={status}
-                                    value={status}
-                                    disabled={status !== 'all' && count === 0}
-                                >
-                                    {status === 'all' ? 'All' : label(status)}
-                                    {' '}
-                                    {count}
-                                </Chip>
-                            );
-                        })}
-                    </Group>
-                </Chip.Group>
-                <SegmentedControl
-                    value={mode}
-                    onChange={(value) => setMode(value as ViewMode)}
-                    data={[
-                        { label: 'Side by side', value: 'side' },
-                        { label: 'Overlay', value: 'overlay' },
-                    ]}
-                    aria-label="Diff layout"
-                />
+                <Text size="sm" c="dimmed" aria-live="polite">{`Showing ${visible.length} of ${items.length}`}</Text>
             </Group>
-            <Text c="dimmed">
-                Changed pages are listed first.
-                {' '}
-                {comparisonSummary(ordered)}
-                {' '}
-                Red marks changed pixels. The overlay slider fades this run over the baseline.
-            </Text>
-            {visible.length === 0 ? <Text c="dimmed">No pages match this filter.</Text> : null}
-            {visible.map((comparison) => (
-                <ComparisonCard
-                    key={`${comparison.urlId}-${comparison.resolution?.width ?? 0}x${comparison.resolution?.height ?? 0}`}
-                    run={run}
-                    comparison={comparison}
-                    mode={mode}
-                />
-            ))}
+
+            <RunChart run={run} size={8} />
+
+            <Stack>
+                <Group gap="xs">
+                    {statuses.map((status) => {
+                        const count =
+                            status === 'all' ? items.length : items.filter((item) => item.status === status).length;
+                        const selected = (params.get('status') ?? 'all') === status;
+
+                        return (
+                            <Button
+                                key={status}
+                                size="xs"
+                                radius="xl"
+                                variant={selected ? 'filled' : 'light'}
+                                color={selected ? 'primary' : 'gray'}
+                                aria-pressed={selected}
+                                disabled={!count}
+                                onClick={() => set('status', status === 'all' ? '' : status)}
+                            >
+                                {`${status === 'all' ? 'All' : label(status)}  ${count}`}
+                            </Button>
+                        );
+                    })}
+                </Group>
+
+                <FilterBar
+                    label="Search pages"
+                    placeholder="Search by URL or path"
+                    query={params.get('q') ?? ''}
+                    onSearch={(value) => set('q', value)}
+                >
+                    <FilterSelect
+                        aria-label="Resolution"
+                        placeholder="All resolutions"
+                        leftSection={<MonitorIcon size={18} />}
+                        data={sizes}
+                        value={params.get('size')}
+                        onChange={(value) => set('size', value ?? '')}
+                    />
+
+                    <FilterSelect
+                        aria-label="Sort by"
+                        leftSection={<SortAscendingIcon size={18} />}
+                        value={params.get('sort') ?? 'score'}
+                        allowDeselect={false}
+                        clearable={false}
+                        data={[
+                            { value: 'score', label: 'Biggest change' },
+                            { value: 'url', label: 'URL' },
+                            { value: 'status', label: 'Status' },
+                        ]}
+                        onChange={(value) => set('sort', value === 'score' ? '' : (value ?? ''))}
+                    />
+                </FilterBar>
+
+                <Group gap="md">
+                    <Text size="sm" fw={500}>
+                        Minimum change
+                    </Text>
+
+                    <Group
+                        gap="md"
+                        wrap="nowrap"
+                        flex="1 1 240px"
+                        maw={480}
+                        miw={0}
+                        pl={8}
+                    >
+                        <Slider
+                            flex={1}
+                            min={0}
+                            max={100}
+                            step={0.1}
+                            value={min}
+                            onChange={(value) => set('min', value ? String(value) : '')}
+                            thumbLabel="Minimum change percentage"
+                            label={(value) => value + '%'}
+                        />
+
+                        <NumberInput
+                            variant="filled"
+                            radius="xl"
+                            w={92}
+                            min={0}
+                            max={100}
+                            step={0.1}
+                            decimalScale={2}
+                            suffix="%"
+                            aria-label="Minimum change"
+                            value={min}
+                            onChange={(value) => set('min', value ? String(value) : '')}
+                        />
+                    </Group>
+
+                    <Button
+                        variant="light"
+                        radius="xl"
+                        size="xs"
+                        onClick={() => set('min', '3')}
+                    >
+                        ≥ 3%
+                    </Button>
+
+                    <Button
+                        variant="subtle"
+                        color="gray"
+                        radius="xl"
+                        size="xs"
+                        ml="auto"
+                        disabled={!params.size}
+                        onClick={() => setParams({}, { replace: true })}
+                    >
+                        Reset filters
+                    </Button>
+                </Group>
+
+                {min > 0 && (
+                    <Text size="xs" c="dimmed">
+                        Pages without a score stay visible.
+                    </Text>
+                )}
+            </Stack>
+
+            {!visible.length && (
+                <Text ta="center" c="dimmed" py="xl">
+                    No pages match these filters.
+                </Text>
+            )}
+
+            <Stack gap="sm" mt="lg">
+                {visible.map((item) => (
+                    <ComparisonCard key={item.urlId + sizeOf(item)} run={run} comparison={item} />
+                ))}
+            </Stack>
         </Stack>
     );
 }

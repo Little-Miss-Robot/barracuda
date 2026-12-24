@@ -32,7 +32,8 @@ export default [
             ],
             '@stylistic/jsx-indent-props': ['error', 4],
             '@stylistic/jsx-first-prop-new-line': ['error', 'multiline'],
-            '@stylistic/jsx-max-props-per-line': ['error', { maximum: 1, when: 'multiline' }],
+            '@stylistic/jsx-max-props-per-line': ['error', { maximum: { single: 3, multi: 1 } }],
+            '@stylistic/jsx-newline': 'error',
             '@stylistic/jsx-one-expression-per-line': ['error', { allow: 'single-child' }],
             '@stylistic/jsx-closing-bracket-location': ['error', 'line-aligned'],
             '@stylistic/jsx-closing-tag-location': 'error',
@@ -54,6 +55,20 @@ export default [
             'no-restricted-imports': ['error', {
                 patterns: [{ regex: '^\\.{1,2}/', message: 'Use @/ or @/ui/ for local imports.' }],
             }],
+        },
+    },
+    {
+        basePath: import.meta.dirname,
+        files: ['src/**/*.{ts,tsx}', 'vite.config.ts'],
+        rules: {
+            curly: ['error', 'all'],
+            '@stylistic/brace-style': ['error', '1tbs'],
+            '@stylistic/no-trailing-spaces': 'error',
+            '@stylistic/padding-line-between-statements': [
+                'error',
+                { blankLine: 'always', prev: '*', next: ['if', 'return'] },
+                { blankLine: 'always', prev: 'if', next: '*' },
+            ],
         },
     },
 ];

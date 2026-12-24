@@ -6,7 +6,7 @@ import { App } from '@/ui/App';
 import '@mantine/core/styles.css';
 import '@mantine/notifications/styles.css';
 
-import { Anchor, Card, createTheme, MantineProvider, Paper } from '@mantine/core';
+import { createTheme, MantineProvider } from '@mantine/core';
 import { ModalsProvider } from '@mantine/modals';
 import { Notifications } from '@mantine/notifications';
 
@@ -18,7 +18,8 @@ if (!root) {
 
 const theme = createTheme({
     primaryColor: 'primary',
-    primaryShade: 9,
+    primaryShade: { light: 7, dark: 5 },
+    black: '#111',
     defaultRadius: 'md',
     colors: {
         primary: [
@@ -34,43 +35,29 @@ const theme = createTheme({
             '#36347f',
         ],
         dark: [
-            '#d6d6d6',
-            '#b3b3b3',
-            '#929292',
-            '#6b6b6b',
-            '#505050',
-            '#383838',
-            '#2b2b2b',
-            '#202020',
-            '#171717',
-            '#000000',
+            '#e5e8f3',
+            '#cdd2e3',
+            '#a6aec5',
+            '#828ba5',
+            '#515b75',
+            '#394159',
+            '#2a3044',
+            '#202638',
+            '#191e2d',
+            '#111521',
         ],
-    },
-    components: {
-        Card: Card.extend({
-            styles: {
-                root: {
-                    backgroundColor:
-                        'light-dark(var(--mantine-color-white), var(--mantine-color-dark-8))',
-                },
-            },
-        }),
-        Paper: Paper.extend({
-            styles: {
-                root: {
-                    backgroundColor:
-                        'light-dark(var(--mantine-color-white), var(--mantine-color-dark-8))',
-                },
-            },
-        }),
-        Anchor: Anchor.extend({
-            styles: {
-                root: {
-                    color:
-                        'light-dark(var(--mantine-color-black), var(--mantine-color-dark-1))',
-                },
-            },
-        }),
+        gray: [
+            '#f6f7fb',
+            '#ebedf5',
+            '#e2e5ef',
+            '#d6dbe8',
+            '#bac2d5',
+            '#8590a7',
+            '#606b82',
+            '#49546d',
+            '#343d52',
+            '#252e42',
+        ],
     },
 });
 
@@ -80,9 +67,10 @@ createRoot(root).render(
     <QueryClientProvider client={queryClient}>
         <StrictMode>
             <BrowserRouter>
-                <MantineProvider theme={theme} defaultColorScheme="auto">
+                <MantineProvider theme={theme} defaultColorScheme="light">
                     <ModalsProvider>
                         <Notifications />
+
                         <App />
                     </ModalsProvider>
                 </MantineProvider>

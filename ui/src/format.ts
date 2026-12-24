@@ -22,6 +22,23 @@ const comparisonRank: Record<ComparisonStatus, number> = {
     unchanged: 4,
 };
 
+// Older run records can contain just the project or page ID.
+export function parsePageUrl(value: string): URL | undefined {
+    try {
+        const url = new URL(value);
+
+        if (url.protocol === 'http:' || url.protocol === 'https:') {
+            return url;
+        }
+    } catch {
+        return undefined;
+    }
+}
+
+export function runHost(run: Run): string {
+    return parsePageUrl(run.url)?.host ?? run.urlId;
+}
+
 export function formatResolution(resolution: Resolution): string {
     return `${resolution.width}×${resolution.height}`;
 }
@@ -101,16 +118,19 @@ export function sortComparisons(comparisons: PageComparison[]): PageComparison[]
     });
 }
 
-export function comparisonSummary(comparisons: PageComparison[]): string {
-    const counts = new Map<string, number>();
+export function progressOf(run: Run) {
+    const { step, done = 0, total = 0 } = run.activity ?? {};
+    const fraction = total ? done / total : 0;
 
-    for (const comparison of comparisons) {
-        counts.set(comparison.status, (counts.get(comparison.status) ?? 0) + 1);
+    if (step === 'comparing') {
+        return Math.min(99, Math.floor(80 + 20 * fraction));
     }
 
-    return [...counts.entries()]
-        .map(([status, count]) => `${count} ${label(status as ComparisonStatus).toLowerCase()}`)
-        .join(', ') + '.';
+    if (step === 'capturing') {
+        return Math.floor(20 + 60 * fraction);
+    }
+
+    return Math.floor(19 * fraction);
 }
 
 export function imagePath(
@@ -118,17 +138,22 @@ export function imagePath(
     urlId: string,
     kind: 'images' | 'diffs',
     resolution?: Resolution,
+    thumbnail = false,
 ): string {
     const path = `/runs/${encodeURIComponent(runId)}/${kind}/${encodeURIComponent(urlId)}`;
 
     if (!resolution) {
-        return path;
+        return thumbnail ? path + '?thumbnail=1' : path;
     }
 
     const params = new URLSearchParams({
         width: String(resolution.width),
         height: String(resolution.height),
     });
+
+    if (thumbnail) {
+        params.set('thumbnail', '1');
+    }
 
     return `${path}?${params}`;
 }

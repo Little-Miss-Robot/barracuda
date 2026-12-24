@@ -1,5 +1,4 @@
-import { isActive } from '@/ui/format';
-import type { Capture, ListedRun, Project, Resolution } from '@/ui/types';
+import type { ListedRun, Project, Resolution } from '@/ui/types';
 
 export class ApiError extends Error {
     status: number;
@@ -66,39 +65,12 @@ export function deleteProject(urlId: string): Promise<void> {
     });
 }
 
-export function subscribeToRun(
-    runId: string,
-    onRun: (listed: ListedRun) => void,
-    onScreenshot?: (capture: Capture) => void,
-): () => void {
-    const source = new EventSource(`/api/runs/${encodeURIComponent(runId)}/events`);
-    let closed = false;
+export function cancelRun(id: string) {
+    return request<ListedRun>(`/api/runs/${encodeURIComponent(id)}/cancel`, { method: 'POST' });
+}
 
-    const stop = () => {
-        closed = true;
-        source.close();
-    };
-
-    source.addEventListener('run', (event) => {
-        const listed = JSON.parse((event as MessageEvent<string>).data) as ListedRun;
-        onRun(listed);
-
-        if (!isActive(listed.run.status)) {
-            stop();
-        }
-    });
-
-    source.addEventListener('screenshot', (event) => {
-        onScreenshot?.(JSON.parse((event as MessageEvent<string>).data) as Capture);
-    });
-
-    source.onerror = () => {
-        if (closed || source.readyState === EventSource.CLOSED) {
-            return;
-        }
-    };
-
-    return stop;
+export function retryRun(id: string) {
+    return request<ListedRun>(`/api/runs/${encodeURIComponent(id)}/retry`, { method: 'POST' });
 }
 
 export function deleteRun(runId: string): Promise<void> {

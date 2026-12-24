@@ -54,6 +54,24 @@ The first completed run without comparison errors becomes the baseline. Approve 
 A run with no matching pages or no successful screenshots fails. Missing screenshots are reported as errors.
 Identical PNGs bypass pixel comparison. Only changed pages get diff files.
 
+## Live scans and review
+
+The UI polls `GET /api/runs/:runId` every two seconds for queued and running scans. Polling stops when a scan finishes.
+The sidebar keeps tracking active runs while you navigate. Enable **Notify when done** during a scan for
+browser notifications when the tab is in the background. Keep the tab open. Progress and remaining times are estimates.
+
+- **Cancel scan** stops at the next crawl batch, sitemap document, screenshot or image comparison boundary.
+  In-flight requests and writes can finish first. Once finalization begins the run can no longer be cancelled.
+  Cancelled runs remain in history.
+- **Retry failed pages** creates a new run using the original URLs and resolutions. Successful images are copied.
+  Failed captures and URLs with discovery errors are revisited using the current project settings.
+  HTTP error responses count as failed captures.
+- **Minimum change** filters scored screenshots only. New, removed and failed comparisons stay visible.
+  Search, status, resolution, sort order and threshold are stored in the URL.
+- Open a row or use its new-tab button. The viewer supports synchronized scrolling, dragging, zoom,
+  opacity, split, downloads and jumping between groups of red diff pixels.
+  Use the arrow keys to navigate, Space to toggle images, D for diff, F for fullscreen and Esc to exit.
+
 ## How differences are measured
 
 Comparison uses [pixelmatch](https://github.com/mapbox/pixelmatch) with a color threshold of `0.1`. Anti-aliased pixels are not counted. A page is 

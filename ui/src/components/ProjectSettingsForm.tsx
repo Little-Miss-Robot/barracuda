@@ -1,9 +1,12 @@
-import { ActionIcon, Button, Fieldset, Group, NumberInput, Stack, Text, Textarea, TextInput } from '@mantine/core';
+import { ActionIcon, Button, Paper, Title, Group, NumberInput, Stack, Text, TextInput } from '@mantine/core';
 import { PlusIcon, TrashIcon } from '@phosphor-icons/react';
-import { useEffect, useState, type FormEvent } from 'react';
+import { lazy, Suspense, useEffect, useState, type FormEvent } from 'react';
 import type { Project, Resolution } from '@/ui/types';
 import { ScanSettingsFields } from '@/ui/components/ScanSettingsFields';
-import { ErrorAlert } from '@/ui/components/Status';
+import { ErrorAlert, LoadingState } from '@/ui/components/Status';
+
+const ScreenshotScriptEditor = lazy(() => import('@/ui/components/project/ScreenshotScriptEditor'));
+const scriptLimit = 20_000;
 
 type ResolutionDraft = {
     width: string;
@@ -25,18 +28,20 @@ type Props = {
     error: string | null;
     onSave: (input: ProjectSettingsInput) => void;
     onRemove: () => void;
+    clearError: () => void;
 };
 
-export function ProjectSettingsForm({ project, saving, removing, error, onSave, onRemove }: Props) {
+export function ProjectSettingsForm({ project, saving, removing, error, onSave, onRemove, clearError }: Props) {
     const [scan, setScan] = useState(project.scan);
     const [name, setName] = useState(project.name);
     const [resolutions, setResolutions] = useState<ResolutionDraft[]>(draftResolutions(project));
     const [extraUrls, setExtraUrls] = useState<string[]>(project.extraUrls);
     const [screenshotScript, setScreenshotScript] = useState(project.screenshotScript ?? '');
+    const [editorVersion, setEditorVersion] = useState(0);
     const [validationError, setValidationError] = useState<string | null>(null);
     const [confirmingRemove, setConfirmingRemove] = useState(false);
 
-    useEffect(() => {
+    function resetDraft() {
         setScan(project.scan);
         setName(project.name);
         setResolutions(draftResolutions(project));
@@ -44,15 +49,33 @@ export function ProjectSettingsForm({ project, saving, removing, error, onSave, 
         setScreenshotScript(project.screenshotScript ?? '');
         setValidationError(null);
         setConfirmingRemove(false);
-    }, [project]);
+    }
 
-    const parsed = readSettings(scan, name, resolutions, extraUrls, screenshotScript);
+    useEffect(resetDraft, [project]);
+
+    // Hidden fields keep their saved values. Switching modes retains drafts until save.
+    const discovery = scan.mode === 'crawl' || scan.mode === 'sitemap';
+    const currentScan = {
+        ...scan,
+        customUrls: scan.mode === 'custom' ? scan.customUrls : project.scan.customUrls,
+        sitemapUrl: scan.mode === 'sitemap' ? scan.sitemapUrl : project.scan.sitemapUrl,
+        maxPages: discovery ? scan.maxPages : project.scan.maxPages,
+        include: discovery ? scan.include : project.scan.include,
+        exclude: discovery ? scan.exclude : project.scan.exclude,
+        ignoreQuery: scan.mode === 'baseline' ? project.scan.ignoreQuery : scan.ignoreQuery,
+    };
+    const parsed = readSettings(
+        currentScan,
+        name,
+        resolutions,
+        discovery ? extraUrls : project.extraUrls,
+        screenshotScript,
+    );
     const dirty = typeof parsed === 'string' || settingsDiffer(project, parsed);
 
     function updateResolution(index: number, patch: Partial<ResolutionDraft>) {
-        setResolutions((current) => current.map((item, itemIndex) => (
-            itemIndex === index ? { ...item, ...patch } : item
-        )));
+        setResolutions((current) =>
+            current.map((item, itemIndex) => (itemIndex === index ? { ...item, ...patch } : item)));
     }
 
     function onSubmit(event: FormEvent<HTMLFormElement>) {
@@ -60,6 +83,7 @@ export function ProjectSettingsForm({ project, saving, removing, error, onSave, 
 
         if (typeof parsed === 'string') {
             setValidationError(parsed);
+
             return;
         }
 
@@ -69,135 +93,179 @@ export function ProjectSettingsForm({ project, saving, removing, error, onSave, 
 
     return (
         <form onSubmit={onSubmit}>
-            <Stack gap="md">
-                <ErrorAlert message={validationError ?? error} />
-                <TextInput
-                    label="Name"
-                    required
-                    value={name}
-                    onChange={(event) => setName(event.currentTarget.value)}
-                />
-                <ScanSettingsFields settings={scan} onChange={setScan} />
-                <Fieldset legend="Resolutions">
-                    <Stack gap="sm">
-                        {resolutions.map((resolution, index) => (
-                            <Group key={index} align="flex-end" wrap="nowrap">
-                                <NumberInput
-                                    aria-label={`Resolution ${index + 1} width`}
-                                    min={1}
-                                    max={8192}
-                                    allowDecimal={false}
-                                    value={resolution.width}
-                                    onChange={(value) => updateResolution(index, { width: String(value) })}
-                                    w={120}
-                                />
-                                <Text mb={8}>×</Text>
-                                <NumberInput
-                                    aria-label={`Resolution ${index + 1} height`}
-                                    min={1}
-                                    max={8192}
-                                    allowDecimal={false}
-                                    value={resolution.height}
-                                    onChange={(value) => updateResolution(index, { height: String(value) })}
-                                    w={120}
-                                />
-                                <ActionIcon
-                                    variant="subtle"
-                                    color="red"
-                                    size="lg"
-                                    aria-label={`Remove resolution ${index + 1}`}
-                                    disabled={resolutions.length === 1}
-                                    onClick={() => setResolutions((current) => current.filter((_, itemIndex) => itemIndex !== index))}
-                                >
-                                    <TrashIcon size={16} />
-                                </ActionIcon>
-                            </Group>
-                        ))}
-                        <Button
-                            type="button"
-                            variant="default"
-                            leftSection={<PlusIcon size={16} />}
-                            disabled={resolutions.length >= 8}
-                            onClick={() => setResolutions((current) => [...current, { width: '390', height: '844' }])}
-                            w="fit-content"
-                        >
-                            Add resolution
-                        </Button>
-                    </Stack>
-                </Fieldset>
-                {(scan.mode === 'crawl' || scan.mode === 'sitemap') && (
-                    <Fieldset legend="Extra URLs">
+            <fieldset disabled={saving || removing} style={{ padding: 0, margin: 0, border: 0, minWidth: 0 }}>
+                <Stack gap="md">
+                    <Paper withBorder p="lg">
+                        <TextInput
+                            label="Project name"
+                            required
+                            value={name}
+                            onChange={(event) => setName(event.currentTarget.value)}
+                        />
+                    </Paper>
+
+                    <ScanSettingsFields
+                        settings={scan}
+                        onChange={setScan}
+                        extraUrls={extraUrls}
+                        onExtraUrls={setExtraUrls}
+                    />
+
+                    <Paper withBorder p="lg">
+                        <Title order={4}>Resolutions</Title>
+
+                        <Text c="dimmed" size="sm" mb="md">
+                            Width × height in pixels. Each page is captured once per resolution.
+                        </Text>
+
                         <Stack gap="sm">
-                            <Text size="sm" c="dimmed">
-                                These URLs are always added after discovery, outside the page limit and path filters.
-                            </Text>
-                            {extraUrls.map((value, index) => (
+                            {resolutions.map((resolution, index) => (
                                 <Group key={index} align="flex-end" wrap="nowrap">
-                                    <TextInput
-                                        aria-label={`Extra URL ${index + 1}`}
-                                        type="url"
-                                        placeholder="https://example.com/page"
-                                        value={value}
-                                        onChange={(event) => setExtraUrls((current) => current.map((item, itemIndex) => (
-                                            itemIndex === index ? event.currentTarget.value : item
-                                        )))}
-                                        flex={1}
+                                    <NumberInput
+                                        aria-label={`Resolution ${index + 1} width`}
+                                        min={1}
+                                        max={8192}
+                                        allowDecimal={false}
+                                        value={resolution.width}
+                                        onChange={(value) => updateResolution(index, { width: String(value) })}
+                                        w={120}
+                                        miw={0}
                                     />
+
+                                    <Text mb={8}>×</Text>
+
+                                    <NumberInput
+                                        aria-label={`Resolution ${index + 1} height`}
+                                        min={1}
+                                        max={8192}
+                                        allowDecimal={false}
+                                        value={resolution.height}
+                                        onChange={(value) => updateResolution(index, { height: String(value) })}
+                                        w={120}
+                                        miw={0}
+                                    />
+
                                     <ActionIcon
                                         variant="subtle"
                                         color="red"
                                         size="lg"
-                                        aria-label={`Remove extra URL ${index + 1}`}
-                                        onClick={() => setExtraUrls((current) => current.filter((_, itemIndex) => itemIndex !== index))}
+                                        aria-label={`Remove resolution ${index + 1}`}
+                                        disabled={resolutions.length === 1}
+                                        onClick={() =>
+                                            setResolutions((current) =>
+                                                current.filter((_, itemIndex) => itemIndex !== index))
+                                        }
                                     >
                                         <TrashIcon size={16} />
                                     </ActionIcon>
                                 </Group>
                             ))}
+
                             <Button
                                 type="button"
                                 variant="default"
                                 leftSection={<PlusIcon size={16} />}
-                                disabled={extraUrls.length >= 100}
-                                onClick={() => setExtraUrls((current) => [...current, ''])}
+                                disabled={resolutions.length >= 8}
+                                onClick={() =>
+                                    setResolutions((current) => [...current, { width: '390', height: '844' }])
+                                }
                                 w="fit-content"
                             >
-                                Add URL
+                                Add resolution
                             </Button>
                         </Stack>
-                    </Fieldset>
-                )}
-                <Textarea
-                    label="Screenshot script"
-                    description="JavaScript that runs in each page after it loads and before the screenshot. Use it to remove a cookie notice or hide elements that should not appear in the capture."
-                    placeholder={"document.querySelector('#cookie-notice')?.remove();"}
-                    spellCheck={false}
-                    minRows={6}
-                    autosize
-                    ff="monospace"
-                    value={screenshotScript}
-                    onChange={(event) => setScreenshotScript(event.currentTarget.value)}
-                />
-                <Group>
-                    <Button type="submit" loading={saving} disabled={!dirty}>
-                        Save settings
-                    </Button>
-                    {confirmingRemove ? (
-                        <>
-                            <Button type="button" color="red" loading={removing} onClick={onRemove}>
-                                Remove project and runs
-                            </Button>
-                            <Button type="button" variant="default" onClick={() => setConfirmingRemove(false)}>
-                                Cancel
-                            </Button>
-                        </>
-                    ) : (
-                        <Button type="button" variant="default" onClick={() => setConfirmingRemove(true)}>
-                            Remove project
-                        </Button>
-                    )}
-                </Group>
-            </Stack>
+                    </Paper>
+
+                    <Paper withBorder p="lg">
+                        <Suspense fallback={<LoadingState label="Loading script editor…" />}>
+                            <ScreenshotScriptEditor
+                                key={editorVersion}
+                                value={screenshotScript}
+                                onChange={setScreenshotScript}
+                                disabled={saving || removing}
+                                limit={scriptLimit}
+                            />
+                        </Suspense>
+                    </Paper>
+
+                    <Paper withBorder p="lg">
+                        <Group justify="space-between">
+                            <Stack gap={4}>
+                                <Title order={4}>Remove project</Title>
+
+                                <Text c="dimmed" size="sm">
+                                    Permanently delete this project and all its runs.
+                                </Text>
+                            </Stack>
+
+                            {confirmingRemove ? (
+                                <>
+                                    <Button
+                                        type="button"
+                                        color="red"
+                                        loading={removing}
+                                        onClick={onRemove}
+                                    >
+                                        Remove project and runs
+                                    </Button>
+
+                                    <Button type="button" variant="default" onClick={() => setConfirmingRemove(false)}>
+                                        Cancel
+                                    </Button>
+                                </>
+                            ) : (
+                                <Button
+                                    type="button"
+                                    variant="light"
+                                    color="red"
+                                    onClick={() => setConfirmingRemove(true)}
+                                >
+                                    Remove project
+                                </Button>
+                            )}
+                        </Group>
+                    </Paper>
+
+                    <Paper
+                        withBorder
+                        shadow="sm"
+                        p="sm"
+                        pos="sticky"
+                        bottom={8}
+                        style={{ zIndex: 5 }}
+                    >
+                        <Stack gap="xs">
+                            <ErrorAlert message={validationError ?? error} />
+
+                            <Group justify="space-between">
+                                <Text role="status" size="sm" c="dimmed">
+                                    {dirty ? 'Unsaved changes' : 'All changes saved'}
+                                </Text>
+
+                                <Group gap="xs">
+                                    <Button
+                                        type="button"
+                                        variant="default"
+                                        onClick={() => {
+                                            resetDraft();
+                                            // Discard pending edits and the editor's undo history immediately.
+                                            setEditorVersion(version => version + 1);
+                                            clearError();
+                                        }}
+                                        disabled={!dirty}
+                                    >
+                                        Discard
+                                    </Button>
+
+                                    <Button type="submit" loading={saving} disabled={!dirty}>
+                                        Save settings
+                                    </Button>
+                                </Group>
+                            </Group>
+                        </Stack>
+                    </Paper>
+                </Stack>
+            </fieldset>
         </form>
     );
 }
@@ -233,7 +301,14 @@ function readSettings(
         const width = Number(resolution.width);
         const height = Number(resolution.height);
 
-        if (!Number.isInteger(width) || !Number.isInteger(height) || width < 1 || height < 1 || width > 8192 || height > 8192) {
+        if (
+            !Number.isInteger(width) ||
+            !Number.isInteger(height) ||
+            width < 1 ||
+            height < 1 ||
+            width > 8192 ||
+            height > 8192
+        ) {
             return 'Resolution width and height must be whole numbers from 1 to 8192.';
         }
 
@@ -279,9 +354,13 @@ function readSettings(
         parsedUrls.push(parsed.href);
     }
 
+    if (parsedUrls.length > 100) {
+        return 'Enter at most 100 extra URLs.';
+    }
+
     const script = screenshotScript.trim();
 
-    if (script.length > 20_000) {
+    if (script.length > scriptLimit) {
         return 'Use a screenshot script of 20,000 characters or fewer.';
     }
 
@@ -295,13 +374,16 @@ function readSettings(
 }
 
 function settingsDiffer(project: Project, parsed: ProjectSettingsInput): boolean {
-    return parsed.name !== project.name
-        || JSON.stringify(parsed.scan) !== JSON.stringify(project.scan)
-        || parsed.screenshotScript !== (project.screenshotScript ?? '')
-        || parsed.extraUrls.join('\n') !== project.extraUrls.join('\n')
-        || parsed.resolutions.length !== project.resolutions.length
-        || parsed.resolutions.some((resolution, index) => (
-            resolution.width !== project.resolutions[index]?.width
-            || resolution.height !== project.resolutions[index]?.height
-        ));
+    return (
+        parsed.name !== project.name ||
+        JSON.stringify(parsed.scan) !== JSON.stringify(project.scan) ||
+        parsed.screenshotScript !== (project.screenshotScript ?? '') ||
+        parsed.extraUrls.join('\n') !== project.extraUrls.join('\n') ||
+        parsed.resolutions.length !== project.resolutions.length ||
+        parsed.resolutions.some(
+            (resolution, index) =>
+                resolution.width !== project.resolutions[index]?.width ||
+                resolution.height !== project.resolutions[index]?.height,
+        )
+    );
 }

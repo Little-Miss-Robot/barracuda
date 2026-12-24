@@ -1,31 +1,13 @@
-import { Grid, Text } from '@mantine/core';
-import { Project } from '@/entities/Project';
+import { SimpleGrid } from '@mantine/core';
+import type { ProjectRow } from '@/ui/components/project/overview';
 import { ProjectCard } from '@/ui/components/entities/ProjectCard';
-import { ListedRun } from '@/entities/ListedRun';
 
-type Props = {
-    projects: Project[],
-    runs: ListedRun[],
-};
-
-export default function ProjectGrid({ projects, runs }: Props) {
+export default function ProjectGrid({ rows, list = false }: { rows: ProjectRow[]; list?: boolean }) {
     return (
-        <>
-            {projects === null ? <Text c="dimmed">Loading projects…</Text> : null}
-            {projects?.length === 0 ? <Text c="dimmed">No projects yet. Add a URL to create one.</Text> : null}
-            {projects && projects.length > 0 ? (
-                <Grid>
-                    {projects.map((project) => {
-                        const latest = (runs ?? []).find((item) => item.run.urlId === project.urlId);
-
-                        return (
-                            <Grid.Col key={project.urlId} span={{ base: 12, sm: 6, lg: 3 }}>
-                                <ProjectCard project={project} latestRun={latest} />
-                            </Grid.Col>
-                        );
-                    })}
-                </Grid>
-            ) : null}
-        </>
+        <SimpleGrid cols={list ? 1 : { base: 1, sm: 2, lg: 3 }} spacing={list ? 'xs' : 'md'}>
+            {rows.map((row) => (
+                <ProjectCard key={row.project.urlId} row={row} list={list} />
+            ))}
+        </SimpleGrid>
     );
 }
