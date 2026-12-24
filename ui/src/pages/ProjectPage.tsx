@@ -1,78 +1,95 @@
-import { ActionIcon, Button, Group, Stack, Title } from '@mantine/core';
-import { Link, useNavigate, useParams } from 'react-router-dom';
-import { useQueryClient } from '@tanstack/react-query';
-import { notifications } from '@mantine/notifications';
-import { createRun, messageFrom } from '@/ui/api';
-import { RunsTable } from '@/ui/components/entities/RunsTable';
-import { ProjectHeader } from '@/ui/components/project/ProjectHeader';
-import { useWindowTitle } from '@/ui/hooks/useWindowTitle';
+import { Anchor, Grid, Stack, Text } from '@mantine/core';
+import { Link, useParams } from 'react-router-dom';
+import { RunList } from '@/ui/components/run/RunList';
 import Module from '@/ui/components/Module';
+import { ProjectLink } from '@/ui/components/project/ProjectLink';
+import { ProjectActions } from '@/ui/components/project/ProjectActions';
+import { LatestScan } from '@/ui/components/project/LatestScan';
+import { discoverySummary } from '@/ui/components/project/discovery';
+import { ErrorAlert, LoadingState } from '@/ui/components/Status';
+import { formatResolution, formatTime, isActive } from '@/ui/format';
+import { useWindowTitle } from '@/ui/hooks/useWindowTitle';
 import { useProject } from '@/ui/hooks/queries/useProject';
 import { useListedRuns } from '@/ui/hooks/queries/useListedRuns';
-import { LoadingState } from '@/ui/components/Status';
-import { GearIcon } from '@phosphor-icons/react';
 
 export function ProjectPage() {
     const { urlId = '' } = useParams();
-    const client = useQueryClient();
-    const navigate = useNavigate();
+    const { project, error } = useProject(urlId);
+    const listed = useListedRuns();
+    useWindowTitle(project?.name ?? 'Project');
 
-    const { project } = useProject(urlId);
-    const { runs } = useListedRuns();
+    const failure = error ?? listed.error;
 
-    const runsForProject = (project && runs) ? runs.filter(item => item.run.urlId === project?.urlId) : [];
-
-    useWindowTitle(`${project?.name ?? ''}`);
-
-    async function onStart() {
-        try {
-            const created = await createRun(project!.url);
-            void client.invalidateQueries({ queryKey: ['listedRuns'] });
-            navigate(`/runs/${created.run.id}`);
-        } catch (reason) {
-            notifications.show({ color: 'red', message: messageFrom(reason) });
-        }
+    if (failure) {
+        return <ErrorAlert message={failure.message} />;
     }
+
+    if (!project || !listed.runs) {
+        return <LoadingState label="Loading project…" />;
+    }
+
+    const runs = listed.runs.filter(item => item.run.urlId === urlId);
+    const active = runs.find(item => isActive(item.run.status));
+    const baseline = runs.find(item => item.approved)?.run;
 
     return (
         <Module
-            title={project?.name ?? ''}
-            crumbs={[
-                {
-                    label: 'Dashboard',
-                    to: '/',
-                },
-                {
-                    label: 'Projects',
-                    to: '/projects',
-                },
-                {
-                    label: project?.name || '',
-                },
-            ]}
-            actions={(
-                <Group gap="sm">
-                    <Button onClick={onStart}>Start run</Button>
-                    <ActionIcon component={Link} to={`/projects/${project?.urlId}/settings`} size="lg" variant="subtle">
-                        <GearIcon size={24} />
-                    </ActionIcon>
-                </Group>
-            )}
+            title={project.name}
+            parents={[{ label: 'Projects', to: '/projects' }]}
+            subtitle={<ProjectLink url={project.url} />}
+            actions={<ProjectActions project={project} activeId={active?.run.id} />}
         >
-            {(!project || !runsForProject) ? (
-                <LoadingState label="Loading project…" />
-            ) : (
-                <>
-                    <ProjectHeader
-                        project={project}
-                        latest={runsForProject[0]}
-                    />
-                    <Stack gap="sm">
-                        <Title order={2}>Runs</Title>
-                        <RunsTable runs={runsForProject} empty="No runs yet. Start one to capture this project." />
+            <Grid align="stretch">
+                <Grid.Col span={{ base: 12, md: 8 }} display="grid">
+                    <LatestScan latest={runs[0]} />
+                </Grid.Col>
+
+                <Grid.Col span={{ base: 12, md: 4 }}>
+                    <Stack
+                        gap="md"
+                        justify="center"
+                        h="100%"
+                        px="sm"
+                        py="xs"
+                    >
+                        <Stack gap={3}>
+                            <Text size="sm" fw={600}>Approved baseline</Text>
+
+                            {baseline ? (
+                                <Anchor
+                                    component={Link}
+                                    to={'/runs/' + baseline.id}
+                                    size="sm"
+                                    underline="always"
+                                >
+                                    {formatTime(baseline.createdAt)}
+                                </Anchor>
+                            ) : <Text size="sm" c="dimmed">None approved yet</Text>}
+                        </Stack>
+
+                        <Stack gap={3}>
+                            <Text size="sm" fw={600}>Page selection</Text>
+
+                            <Anchor
+                                component={Link}
+                                to={'/projects/' + urlId + '/settings'}
+                                size="sm"
+                                underline="hover"
+                            >
+                                {discoverySummary(project.scan)}
+                            </Anchor>
+                        </Stack>
+
+                        <Stack gap={3}>
+                            <Text size="sm" fw={600}>Resolutions</Text>
+
+                            <Text size="sm" c="dimmed">{project.resolutions.map(formatResolution).join(' · ')}</Text>
+                        </Stack>
                     </Stack>
-                </>
-            )}
+                </Grid.Col>
+            </Grid>
+
+            <RunList title="Scan history" items={runs} />
         </Module>
     );
 }

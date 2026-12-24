@@ -1,4 +1,5 @@
-import { Anchor } from '@mantine/core';
+import { useQueryClient } from '@tanstack/react-query';
+import { ProjectLink } from '@/ui/components/project/ProjectLink';
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { ApiError, deleteProject, getProject, messageFrom, updateProject } from '@/ui/api';
@@ -10,6 +11,7 @@ import Module from '@/ui/components/Module';
 export function ProjectSettingsPage() {
     const { urlId = '' } = useParams();
     const navigate = useNavigate();
+    const client = useQueryClient();
     const [project, setProject] = useState<Project | null>(null);
     const [missing, setMissing] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -36,6 +38,7 @@ export function ProjectSettingsPage() {
 
                 if (reason instanceof ApiError && reason.status === 404) {
                     setMissing(true);
+
                     return;
                 }
 
@@ -48,22 +51,15 @@ export function ProjectSettingsPage() {
     }, [urlId]);
 
     useEffect(() => {
-        document.title = `${project ? `Settings · ${project.name}` : (missing ? 'Not found' : 'Settings')} · Barracuda`;
+        document.title = `${project ? `Settings · ${project.name}` : missing ? 'Not found' : 'Settings'} · Barracuda`;
     }, [project, missing]);
 
     if (missing) {
-        return (
-            <MissingResource
-                title="Not found"
-                message="That project could not be found."
-            />
-        );
+        return <MissingResource title="Not found" message="That project could not be found." />;
     }
 
     if (!project) {
-        return error
-            ? <ErrorAlert message={error} />
-            : <LoadingState label="Loading settings…" />;
+        return error ? <ErrorAlert message={error} /> : <LoadingState label="Loading settings…" />;
     }
 
     async function onSave(input: ProjectSettingsInput) {
@@ -71,7 +67,10 @@ export function ProjectSettingsPage() {
         setError(null);
 
         try {
-            setProject(await updateProject(project!.urlId, input));
+            const saved = await updateProject(project!.urlId, input);
+            setProject(saved);
+            client.setQueryData(['projects', saved.urlId], saved);
+            void client.invalidateQueries({ queryKey: ['projects'], exact: true });
         } catch (reason) {
             setError(messageFrom(reason));
         } finally {
@@ -85,7 +84,9 @@ export function ProjectSettingsPage() {
 
         try {
             await deleteProject(project!.urlId);
-            navigate('/');
+            void client.invalidateQueries({ queryKey: ['projects'] });
+            void client.invalidateQueries({ queryKey: ['listedRuns'] });
+            navigate('/projects');
         } catch (reason) {
             setError(messageFrom(reason));
             setRemoving(false);
@@ -93,26 +94,24 @@ export function ProjectSettingsPage() {
     }
 
     return (
-        <>
-            <Module
-                title="Settings"
-                crumbs={[
-                    { label: 'Dashboard', to: '/' },
-                    { label: 'Projects', to: '/projects' },
-                    { label: project.name, to: `/projects/${project.urlId}` },
-                    { label: 'Settings' },
-                ]}
-            >
-                <Anchor href={project.url} target="_blank" rel="noreferrer">{project.url}</Anchor>
-                <ProjectSettingsForm
-                    project={project}
-                    saving={saving}
-                    removing={removing}
-                    error={error}
-                    onSave={onSave}
-                    onRemove={onRemove}
-                />
-            </Module>
-        </>
+        <Module
+            title={project.name + ' settings'}
+            parents={[
+                { label: 'Projects', to: '/projects' },
+                { label: project.name, to: '/projects/' + project.urlId },
+            ]}
+            current="Settings"
+            subtitle={<ProjectLink url={project.url} />}
+        >
+            <ProjectSettingsForm
+                project={project}
+                saving={saving}
+                removing={removing}
+                error={error}
+                onSave={onSave}
+                onRemove={onRemove}
+                clearError={() => setError(null)}
+            />
+        </Module>
     );
 }

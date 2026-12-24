@@ -44,14 +44,14 @@
     overflow:auto;
     overscroll-behavior:contain;
     scrollbar-gutter:stable;
-    background:light-dark(#edf0f4,#19191e);
+    background:light-dark(var(--mantine-color-gray-1),var(--mantine-color-dark-9));
     cursor:grab;
     user-select:none;
 }
 .pane:active { cursor:grabbing; }
 .frame { display:grid; position:relative; margin:auto; }
 .frame img { display:block; grid-area:1/1; align-self:start; width:100%; min-width:0; pointer-events:none; }
-.divider { position:absolute; inset-block:0; transform:translateX(-50%); width:18px; cursor:ew-resize; background:linear-gradient(90deg,transparent 39%,#7758ee 40% 60%,transparent 61%); }
+.divider { position:absolute; inset-block:0; transform:translateX(-50%); width:18px; cursor:ew-resize; background:linear-gradient(90deg,transparent 39%,var(--mantine-primary-color-filled) 40% 60%,transparent 61%); }
 .marker { position:absolute; left:0; width:100%; height:2px; background:#ff4343; pointer-events:none; }
 @media(max-width:680px) { .viewer { padding:8px; gap:8px; } .labels { font-size:11px; padding:6px; } }
 

@@ -1,0 +1,75 @@
+.link,
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+
+    min-height: 2.75rem;
+    border-radius: var(--mantine-radius-md);
+
+    color: inherit;
+    font-size: var(--mantine-font-size-sm);
+    font-weight: 500;
+    text-decoration: none;
+    white-space: nowrap;
+
+    transition: background-color 150ms ease;
+}
+
+.link:hover {
+    background-color: var(--mantine-color-default-hover);
+}
+
+.link[aria-current] {
+    color: light-dark(var(--mantine-primary-color-8), var(--mantine-primary-color-2));
+    background-color: var(--mantine-primary-color-light);
+}
+
+.icon {
+    display: grid;
+    place-items: center;
+    flex: 0 0 2.75rem;
+}
+
+.brand {
+    min-height: 3.5rem;
+
+    font-size: 1.1875rem;
+    font-weight: 750;
+    letter-spacing: -0.03125rem;
+}
+
+.brand .icon {
+    height: 2.75rem;
+    border-radius: 0.875rem;
+
+    color: light-dark(var(--mantine-primary-color-filled), var(--mantine-primary-color-3));
+}
+
+.label {
+    transition:
+        opacity 140ms ease 65ms,
+        transform 180ms ease;
+}
+
+.compact .label {
+    opacity: 0;
+    transform: translateX(-0.375rem);
+    transition-delay: 0ms;
+}
+
+.toggle svg {
+    transition: transform 230ms ease;
+}
+
+.compact .toggle svg {
+    transform: rotate(180deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .label,
+    .toggle svg,
+    .link {
+        transition: none;
+    }
+}

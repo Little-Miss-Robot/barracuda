@@ -27,21 +27,25 @@ export default function RunChart({ run, size = 18 }: Props) {
                     {size >= 16 && <ProgressLabel>Changed</ProgressLabel>}
                 </ProgressSection>
             </Tooltip>
+
             <Tooltip label={`Unchanged: ${counts.get('unchanged')}`}>
                 <ProgressSection value={percentage('unchanged')} color="gray">
                     {size >= 16 && <ProgressLabel>Unchanged</ProgressLabel>}
                 </ProgressSection>
             </Tooltip>
+
             <Tooltip label={`Added: ${counts.get('added')}`}>
                 <ProgressSection value={percentage('added')} color="green">
                     {size >= 16 && <ProgressLabel>Added</ProgressLabel>}
                 </ProgressSection>
             </Tooltip>
+
             <Tooltip label={`Removed: ${counts.get('removed')}`}>
                 <ProgressSection value={percentage('removed')} color="orange">
                     {size >= 16 && <ProgressLabel>Removed</ProgressLabel>}
                 </ProgressSection>
             </Tooltip>
+
             <Tooltip label={`Failed: ${counts.get('error')}`}>
                 <ProgressSection value={percentage('error')} color="red">
                     {size >= 16 && <ProgressLabel>Failed</ProgressLabel>}

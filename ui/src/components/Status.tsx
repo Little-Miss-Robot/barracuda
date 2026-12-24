@@ -1,5 +1,5 @@
-import { Alert, Group, Loader, Stack, Text, Title } from '@mantine/core';
-import { Crumbs } from '@/ui/components/Crumbs';
+import { Alert, Group, Loader, Text } from '@mantine/core';
+import Module from '@/ui/components/Module';
 
 export function ErrorAlert({ message }: { message: string | null }) {
     if (!message) {
@@ -17,6 +17,7 @@ export function LoadingState({ label }: { label: string }) {
     return (
         <Group gap="sm">
             <Loader size="sm" />
+
             <Text c="dimmed">{label}</Text>
         </Group>
     );
@@ -24,10 +25,8 @@ export function LoadingState({ label }: { label: string }) {
 
 export function MissingResource({ title, message }: { title: string; message: string }) {
     return (
-        <Stack gap="sm">
-            <Crumbs items={[{ label: 'Projects', to: '/' }]} />
-            <Title order={1}>{title}</Title>
+        <Module title={title}>
             <Text c="dimmed">{message}</Text>
-        </Stack>
+        </Module>
     );
 }

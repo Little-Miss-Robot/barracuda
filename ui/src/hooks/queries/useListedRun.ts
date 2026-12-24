@@ -16,8 +16,12 @@ export const useListedRun = (id: string, poll = false) => {
     // A direct link can open a run that started after the navbar loaded its list.
     const active = query.data && isActive(query.data.run.status);
     useEffect(() => {
-        if (!active) return;
+        if (!active) {
+            return;
+        }
+
         const list = client.getQueryData<ListedRun[]>(['listedRuns']);
+
         if (!list?.some(item => item.run.id === id && isActive(item.run.status))) {
             void client.invalidateQueries({ queryKey: ['listedRuns'] });
         }

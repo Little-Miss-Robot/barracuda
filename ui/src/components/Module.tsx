@@ -1,32 +1,33 @@
-import { Divider, Group, Stack, Title } from '@mantine/core';
-import { ReactNode } from 'react';
-import { Crumbs } from '@/ui/components/Crumbs';
-
-type Crumb = {
-    label: string;
-    to?: string;
-};
+import { Group, Stack, Title } from '@mantine/core';
+import type { ReactNode } from 'react';
+import { Crumbs, type Crumb } from '@/ui/components/Crumbs';
 
 type Props = {
     title: string;
+    parents?: Crumb[];
+    current?: string;
+    subtitle?: ReactNode;
     actions?: ReactNode;
-    children?: ReactNode;
-    crumbs?: Crumb[]
+    children: ReactNode;
 };
 
-export default function Module({ title, actions, children, crumbs = [] }: Props) {
+export default function Module({ title, parents = [], current = title, subtitle, actions, children }: Props) {
     return (
-        <Stack gap="lg">
-            {crumbs?.length > 0 && (
-                <Crumbs items={crumbs} />
-            )}
-            <Group justify="space-between">
-                <Title order={2}>{title}</Title>
-                <Group>
-                    {actions}
+        <Stack gap="xl">
+            <Stack gap="md">
+                <Crumbs parents={parents} current={current} />
+
+                <Group justify="space-between">
+                    <Stack gap={4} miw={0} style={{ overflowWrap: 'anywhere' }}>
+                        <Title order={1} size="h2">{title}</Title>
+
+                        {subtitle}
+                    </Stack>
+
+                    {actions && <Group gap="xs">{actions}</Group>}
                 </Group>
-            </Group>
-            <Divider color="gray" />
+            </Stack>
+
             {children}
         </Stack>
     );

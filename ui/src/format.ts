@@ -26,7 +26,10 @@ const comparisonRank: Record<ComparisonStatus, number> = {
 export function parsePageUrl(value: string): URL | undefined {
     try {
         const url = new URL(value);
-        if (url.protocol === 'http:' || url.protocol === 'https:') return url;
+
+        if (url.protocol === 'http:' || url.protocol === 'https:') {
+            return url;
+        }
     } catch {
         return undefined;
     }
@@ -118,8 +121,15 @@ export function sortComparisons(comparisons: PageComparison[]): PageComparison[]
 export function progressOf(run: Run) {
     const { step, done = 0, total = 0 } = run.activity ?? {};
     const fraction = total ? done / total : 0;
-    if (step === 'comparing') return Math.min(99, Math.floor(80 + 20 * fraction));
-    if (step === 'capturing') return Math.floor(20 + 60 * fraction);
+
+    if (step === 'comparing') {
+        return Math.min(99, Math.floor(80 + 20 * fraction));
+    }
+
+    if (step === 'capturing') {
+        return Math.floor(20 + 60 * fraction);
+    }
+
     return Math.floor(19 * fraction);
 }
 
@@ -141,6 +151,9 @@ export function imagePath(
         height: String(resolution.height),
     });
 
-    if (thumbnail) params.set('thumbnail', '1');
+    if (thumbnail) {
+        params.set('thumbnail', '1');
+    }
+
     return `${path}?${params}`;
 }
