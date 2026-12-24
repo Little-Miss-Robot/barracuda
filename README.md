@@ -88,7 +88,10 @@ The app is TypeScript, executed directly with `tsx`. There is no compile step.
 | `ui/` | React frontend |
 | `src/container.ts` | Dependency injection |
 | `src/core/VisRegTester.ts` | Creates a run, crawls, screenshots, compares, and approves baselines |
-| `src/core/UrlScraper.ts` | URL discovery |
+| `src/services/UrlDiscoveryService.ts` | Select the discovery mode and merge extra URLs |
+| `src/utils/url.ts` | HTTP(S) URL normalization |
+| `src/core/crawling/` | Page and sitemap traversal, link extraction and per-crawl queues |
+| `src/core/BrowserManager.ts` | Isolated Chromium sessions for crawling and screenshots |
 | `src/core/Screenshotter.ts` | Playwright screenshots |
 | `src/core/RunComparer.ts` | Pairs pages and writes diff images |
 | `src/core/PixelImageComparator.ts` | Pixel comparison |

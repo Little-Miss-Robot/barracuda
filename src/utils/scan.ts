@@ -1,4 +1,4 @@
-import { matchesGlob } from 'node:path';
+import { normalizePageUrl } from '@/utils/url';
 import type { ScanSettings } from '@/entities/Scan';
 import { ProjectError } from '@/errors/ProjectError';
 
@@ -22,12 +22,17 @@ function invalid(message: string): never {
     throw new ProjectError(message, 400);
 }
 
-export function pageUrl(value: string, base: string, ignoreQuery = false) {
-    const url = new URL(value, base);
-    if (!['http:', 'https:'].includes(url.protocol)) throw new Error('Invalid URL protocol.');
-    url.hash = '';
-    if (ignoreQuery) url.search = '';
-    return url;
+export function validateCrawlSettings(scan: ScanSettings): void {
+    for (const [key, min, max] of [
+        ['maxPages', 1, 10000],
+        ['concurrency', 1, 16],
+        ['timeoutMs', 1, 300000],
+        ['delayMs', 0, 60000],
+    ] as const) {
+        if (!Number.isInteger(scan[key]) || scan[key] < min || scan[key] > max) {
+            invalid(`${key} must be an integer between ${min} and ${max}.`);
+        }
+    }
 }
 
 export function readScan(input: unknown, base: string, current: ScanSettings): ScanSettings {
@@ -39,16 +44,7 @@ export function readScan(input: unknown, base: string, current: ScanSettings): S
 
     const scan = { ...current, ...input };
     if (!['crawl', 'custom', 'sitemap', 'baseline'].includes(scan.mode)) invalid('Invalid discovery mode.');
-    for (const [key, min, max] of [
-        ['maxPages', 1, 10000],
-        ['concurrency', 1, 16],
-        ['timeoutMs', 1, 300000],
-        ['delayMs', 0, 60000],
-    ] as const) {
-        if (!Number.isInteger(scan[key]) || scan[key] < min || scan[key] > max) {
-            invalid(`${key} must be an integer between ${min} and ${max}.`);
-        }
-    }
+    validateCrawlSettings(scan);
     if (typeof scan.ignoreQuery !== 'boolean' || typeof scan.fullPage !== 'boolean') invalid('Invalid scan options.');
     for (const key of ['include', 'exclude', 'customUrls'] as const) {
         const list = scan[key];
@@ -61,7 +57,7 @@ export function readScan(input: unknown, base: string, current: ScanSettings): S
             invalid('Use paths starting with / or full HTTP(S) URLs.');
         }
         try {
-            return pageUrl(value, base);
+            return normalizePageUrl(value, base);
         } catch {
             invalid('Invalid page or sitemap URL.');
         }
@@ -69,9 +65,4 @@ export function readScan(input: unknown, base: string, current: ScanSettings): S
     scan.customUrls.forEach(validate);
     if (validate(scan.sitemapUrl).origin !== new URL(base).origin) invalid('Use a sitemap on the project origin.');
     return scan;
-}
-
-export function matchesPage(url: URL, scan: ScanSettings) {
-    const matches = (pattern: string) => matchesGlob(url.pathname, pattern);
-    return !scan.exclude.some(matches) && (!scan.include.length || scan.include.some(matches));
 }

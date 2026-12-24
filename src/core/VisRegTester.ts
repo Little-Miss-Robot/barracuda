@@ -1,6 +1,6 @@
 import type { EventBus, Filesystem, IdGenerator } from '@littlemissrobot/highfive';
 import Screenshotter from '@/core/Screenshotter';
-import { UrlScraper } from '@/core/UrlScraper';
+import { UrlDiscoveryService } from '@/services/UrlDiscoveryService';
 import { KeyValueStore } from '@/contracts/KeyValueStore';
 import { ListingFilesystem } from '@/contracts/ListingFilesystem';
 import UrlIdGenerator from '@/core/UrlIdGenerator';
@@ -15,7 +15,7 @@ import { RunError } from '@/errors/RunError';
 export class VisRegTester {
     private idGenerator: IdGenerator;
     private urlIdGenerator: UrlIdGenerator;
-    private urlScraper: UrlScraper;
+    private discovery: UrlDiscoveryService;
     private screenshotter: Screenshotter;
     private runStorage: KeyValueStore<Run>;
     private idStorage: KeyValueStore<string>;
@@ -27,7 +27,7 @@ export class VisRegTester {
     constructor(
         idGenerator: IdGenerator,
         urlIdGenerator: UrlIdGenerator,
-        urlScraper: UrlScraper,
+        discovery: UrlDiscoveryService,
         screenshotter: Screenshotter,
         runStorage: KeyValueStore<Run>,
         idStorage: KeyValueStore<string>,
@@ -38,7 +38,7 @@ export class VisRegTester {
     ) {
         this.idGenerator = idGenerator;
         this.urlIdGenerator = urlIdGenerator;
-        this.urlScraper = urlScraper;
+        this.discovery = discovery;
         this.screenshotter = screenshotter;
         this.runStorage = runStorage;
         this.idStorage = idStorage;
@@ -95,7 +95,12 @@ export class VisRegTester {
             const resolutions = resolutionsOf(project.resolutions);
             const baselineId = await this.idStorage.get(`${existing.urlId}_current`);
             const baseline = baselineId ? await this.readRun(baselineId) : undefined;
-            const result = await this.urlScraper.discover(existing.url, project.scan, project.extraUrls, baseline?.urls);
+            const result = await this.discovery.discover({
+                startUrl: existing.url,
+                scan: project.scan,
+                extraUrls: project.extraUrls,
+                baselineUrls: baseline?.urls,
+            });
             const urls = result.urls;
             if (!urls.length) throw new Error('No matching pages found. Check the URL selection and filters.');
             const urlIds = this.urlIdGenerator.forPages(urls, baseline);
@@ -114,12 +119,14 @@ export class VisRegTester {
                 activity: { step: 'capturing', done: 0, total },
             });
 
-            await this.screenshotter.start(
+            await this.screenshotter.start({
                 urls,
+                urlIds,
                 runId,
                 resolutions,
-                project.screenshotScript,
-                async capture => {
+                screenshotScript: project.screenshotScript,
+                scan: project.scan,
+                onCapture: async capture => {
                     const captures = [...(progress.captures ?? []), capture];
                     progress = await this.persist({
                         ...progress,
@@ -128,9 +135,7 @@ export class VisRegTester {
                     });
                     this.events.emit('screenshot', capture);
                 },
-                project.scan,
-                urlIds,
-            );
+            });
             const captured = performance.now();
             if (!progress.captures?.some(capture => capture.status === 'captured')) {
                 throw new Error(progress.captures?.[0]?.message || 'All screenshots failed.');

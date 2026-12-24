@@ -2,7 +2,11 @@ import { type EventBus, type IdentifiersDependencies, InMemoryEventBus, type Ser
 import type { InfrastructureDependencies } from '@/dependencies/infrastructure';
 import type { StorageDependencies } from '@/dependencies/storage';
 import Screenshotter from '@/core/Screenshotter';
-import { UrlScraper } from '@/core/UrlScraper';
+import { BrowserManager } from '@/core/BrowserManager';
+import { LinkExtractor } from '@/core/crawling/LinkExtractor';
+import { PageCrawler } from '@/core/crawling/PageCrawler';
+import { SitemapCrawler } from '@/core/crawling/SitemapCrawler';
+import { UrlDiscoveryService } from '@/services/UrlDiscoveryService';
 import { VisRegTester } from '@/core/VisRegTester';
 import { RunComparer } from '@/core/RunComparer';
 import { PixelImageComparator } from '@/core/PixelImageComparator';
@@ -10,7 +14,11 @@ import type { RunEventMap } from '@/entities/RunEventMap';
 
 export type CoreDependencies = {
     imageComparer: () => PixelImageComparator;
-    urlScraper: () => UrlScraper;
+    browserManager: () => BrowserManager;
+    linkExtractor: () => LinkExtractor;
+    pageCrawler: () => PageCrawler;
+    sitemapCrawler: () => SitemapCrawler;
+    urlDiscoveryService: () => UrlDiscoveryService;
     runComparer: () => RunComparer;
     runEvents: () => EventBus<RunEventMap>;
     screenshotter: () => Screenshotter;
@@ -25,8 +33,24 @@ export const coreProvider: ServiceProvider<CoreDependencies, Requirements> = {
             return new PixelImageComparator();
         });
 
-        container.bind('urlScraper', () => {
-            return new UrlScraper();
+        container.singleton('browserManager', () => {
+            return new BrowserManager();
+        });
+
+        container.singleton('linkExtractor', () => {
+            return new LinkExtractor();
+        });
+
+        container.singleton('pageCrawler', () => {
+            return new PageCrawler(container.make('browserManager'), container.make('linkExtractor'));
+        });
+
+        container.singleton('sitemapCrawler', () => {
+            return new SitemapCrawler();
+        });
+
+        container.singleton('urlDiscoveryService', () => {
+            return new UrlDiscoveryService(container.make('pageCrawler'), container.make('sitemapCrawler'));
         });
 
         container.singleton('runComparer', () => {
@@ -44,7 +68,7 @@ export const coreProvider: ServiceProvider<CoreDependencies, Requirements> = {
 
         container.bind('screenshotter', () => {
             return new Screenshotter(
-                container.make('urlIdGenerator'),
+                container.make('browserManager'),
                 container.make('filesystem'),
                 container.make('logger'),
             );
@@ -54,7 +78,7 @@ export const coreProvider: ServiceProvider<CoreDependencies, Requirements> = {
             return new VisRegTester(
                 container.make('idGenerator'),
                 container.make('urlIdGenerator'),
-                container.make('urlScraper'),
+                container.make('urlDiscoveryService'),
                 container.make('screenshotter'),
                 container.make('runStorage'),
                 container.make('idStorage'),
